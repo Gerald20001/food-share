@@ -71,6 +71,7 @@ git push -u origin main
    - **Name**: `food-share-db`
    - **Plan**: Free
    - Скопіюйте дані підключення та додайте їх у змінні середовища backend
+   - 📖 **Детальна інструкція**: дивіться `RENDER_DATABASE_SETUP.md`
 
 7. Після деплою скопіюйте URL вашого backend (наприклад: `https://food-share-backend.onrender.com`)
 
@@ -86,9 +87,13 @@ git push -u origin main
    - **Output Directory**: `dist` (автоматично)
 
 5. Додайте змінну середовища:
-   ```
-   VITE_API_URL=https://ваш-backend.onrender.com/api
-   ```
+   - Перейдіть: **Settings** → **Environment Variables**
+   - Натисніть **"Add New"**
+   - **Key**: `VITE_API_URL`
+   - **Value**: `https://ваш-backend.onrender.com/api`
+   - Виберіть Environments: Production, Preview
+   - Натисніть **"Save"**
+   - 📖 Детальна інструкція: `VERCEL_ENV_SETUP.md`
 
 6. Натисніть **"Deploy"**
 

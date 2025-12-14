@@ -35,6 +35,10 @@ git push -u origin main
    - **Build Command**: `npm install`
    - **Start Command**: `npm start`
 5. **New +** → **PostgreSQL** → Створіть базу даних
+   - Детальна інструкція: дивіться `RENDER_DATABASE_SETUP.md`
+   - Назва: `food-share-db`
+   - Plan: Free
+   - Після створення скопіюйте дані підключення
 6. В Web Service додайте змінні:
    ```
    NODE_ENV=production
@@ -55,12 +59,18 @@ git push -u origin main
    - ⚠️ **Root Directory**: `.` (корінь) або залиште порожнім
    - **Build Command**: `npm run build` (автоматично)
    - **Output Directory**: `dist` (автоматично)
-5. Додайте змінну:
-   ```
-   VITE_API_URL=https://ваш-backend.onrender.com/api
-   ```
+5. Натисніть **"Deploy"** (перший деплой запуститься автоматично)
+6. Після завершення деплою додайте змінну середовища:
+   - Settings → Environment Variables → Add New
+   - **Key**: `VITE_API_URL`
+   - **Value**: `https://ваш-backend.onrender.com/api` (без слешу в кінці!)
+   - Виберіть: Production, Preview, Development
+   - Натисніть Save
+   - 📖 Детальна інструкція: `VERCEL_ENV_SETUP.md`
    (URL backend ви побачите після деплою на Render)
-6. **Deploy**
+7. Перезапустіть деплой:
+   - Deployments → останній деплой → "..." → "Redeploy"
+   - 📖 Якщо деплою немає: `VERCEL_DEPLOY_GUIDE.md`
 
 ### 4. Оновіть CORS (30 сек)
 
