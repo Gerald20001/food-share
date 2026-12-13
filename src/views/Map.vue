@@ -9,7 +9,7 @@
             v-model="filters.search"
             type="text"
             class="input"
-            placeholder="Search announcements..."
+            :placeholder="$t('map.searchByName')"
             @input="debounceSearch"
           />
         </div>
@@ -19,7 +19,7 @@
             v-model="filters.address"
             type="text"
             class="input"
-            placeholder="Enter address..."
+            :placeholder="$t('map.searchByAddress')"
             @input="debounceAddressSearch"
           />
         </div>
@@ -52,6 +52,7 @@
         
         <div class="announcements-list">
           <h3>{{ $t('map.availableFood') }} ({{ filteredAnnouncements.length }})</h3>
+          <p v-if="!announcementsStore.loading && !filteredAnnouncements.length">{{ $t('map.empty') }}</p>
           <div class="markers-list">
             <div
               v-for="announcement in filteredAnnouncements"
@@ -64,7 +65,7 @@
               <div class="marker-info">
                 <h4>{{ announcement.title }}</h4>
                 <p class="marker-address">📍 {{ announcement.address }}</p>
-                <p class="marker-category">{{ announcement.category }}</p>
+                <p class="marker-category">{{ $t('map.' + announcement.category) }}</p>
                   <router-link
                     :to="`/announcement/${announcement.id}`"
                     class="btn btn-primary btn-sm"
@@ -234,7 +235,7 @@ const getCurrentLocation = () => {
           // Fit map to show user and announcements
           if (markers.length > 0) {
             const group = new L.featureGroup([userMarker, ...markers])
-            map.fitBounds(group.getBounds().pad(0.1))
+            map.fitBounds(group.getBounds().pad(0.1), { maxZoom: 15 })
           } else {
             map.setView([userLocation.value.lat, userLocation.value.lng], 13)
           }
@@ -368,16 +369,20 @@ const updateMapMarkers = () => {
 
     const marker = L.marker([lat, lng], { icon: categoryIcon })
       .addTo(map)
-      .bindPopup(`
-        <div class="map-popup">
-          <img src="${announcement.image}" alt="${announcement.title}" class="popup-image" />
-          <h3>${announcement.title}</h3>
-          <p class="popup-category">${announcement.category}</p>
-          <p class="popup-address">📍 ${announcement.address}</p>
-          <p class="popup-description">${announcement.description.substring(0, 100)}...</p>
-          <a href="/announcement/${announcement.id}" class="popup-link">View Details →</a>
-        </div>
-      `)
+      .bindPopup(() => {
+        const popup = document.createElement('div')
+        popup.className = 'map-popup'
+        const title = document.createElement('h3')
+        title.textContent = announcement.title
+        const address = document.createElement('p')
+        address.textContent = announcement.address
+        const link = document.createElement('a')
+        link.className = 'popup-link'
+        link.href = '/announcement/' + announcement.id
+        link.textContent = t('common.view')
+        popup.append(title, address, link)
+        return popup
+      })
 
     marker.announcementId = announcement.id
     markers.push(marker)
@@ -386,7 +391,7 @@ const updateMapMarkers = () => {
   // Fit map to show all markers
   if (markers.length > 0) {
     const group = new L.featureGroup(markers)
-    map.fitBounds(group.getBounds().pad(0.1))
+    map.fitBounds(group.getBounds().pad(0.1), { maxZoom: 15 })
   }
 }
 
@@ -415,8 +420,6 @@ onMounted(async () => {
       // Initialize map after DOM is ready and data is loaded
       setTimeout(() => {
         initMap()
-        // Try to get user location
-        getCurrentLocation()
       }, 300)
     } else {
       console.error('Failed to load announcements:', result.message)
@@ -426,7 +429,6 @@ onMounted(async () => {
     // Still try to initialize map even if loading fails
     setTimeout(() => {
       initMap()
-      getCurrentLocation()
     }, 300)
   }
 })
@@ -699,12 +701,13 @@ onBeforeUnmount(() => {
 
 @media (max-width: 768px) {
   .map-container {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     height: auto;
   }
 
   .map-filters {
-    max-height: 400px;
+    height: auto;
+    max-height: none;
   }
 
   .map-wrapper {

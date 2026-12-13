@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 540">
+  <defs>
+    <pattern id="cloth" width="56" height="56" patternUnits="userSpaceOnUse" patternTransform="rotate(22)">
+      <rect width="56" height="56" fill="#fff8da"/>
+      <path d="M14 0v56M0 14h56" stroke="#358f68" opacity=".26" stroke-width="28"/>
+    </pattern>
+    <pattern id="crumbs" width="61" height="50" patternUnits="userSpaceOnUse">
+      <path d="M3 14l6-2m29 26 3-1M49 7l2-1" stroke="#914021" stroke-width="4" opacity=".55" stroke-linecap="round"/>
+    </pattern>
+    <g id="loaf">
+      <path d="M-171 17C-171-54-100-106-2-106S169-60 169 13c0 70-79 91-169 91s-171-16-171-87" fill="#9f4627"/>
+      <path d="M-171 17C-171-54-100-106-2-106S169-60 169 13C155 55 100 76 0 76S-157 61-171 17" fill="#e79439"/>
+      <path d="M-171 17C-171-54-100-106-2-106S169-60 169 13C155 55 100 76 0 76S-157 61-171 17" fill="url(#crumbs)"/>
+      <g fill="#ffdf93">
+        <path d="M-138 32Q-148-45-39-96-82-36-138 32"/>
+        <path d="M-68 55Q-64-36 47-96 13-17-68 55"/>
+        <path d="M20 55Q24-15 113-68 99-5 20 55"/>
+        <path d="M96 45Q106 8 151-24 154 17 96 45"/>
+      </g>
+    </g>
+  </defs>
+  <rect width="680" height="540" fill="url(#cloth)"/>
+  <g transform="rotate(-15 340 270)">
+    <rect x="84" y="67" width="502" height="429" rx="90" fill="#174834" opacity=".26"/>
+    <rect x="84" y="47" width="502" height="429" rx="86" fill="#e3b26a"/>
+    <rect x="84" y="38" width="502" height="429" rx="86" fill="#fcd68a"/>
+    <rect x="104" y="58" width="462" height="389" rx="69" fill="none" stroke="#d19a4b" stroke-width="4"/>
+  </g>
+  <use href="#loaf" transform="translate(297 185) rotate(-21) scale(1.16)"/>
+  <use href="#loaf" transform="translate(392 342) rotate(-21) scale(1.2)"/>
+  <g transform="translate(135 390) rotate(-26)">
+    <path d="M-4 63Q18-44 5-115" stroke="#165540" stroke-width="7" fill="none"/>
+    <path d="M9-24Q-44-42-25-121 29-89 9-24M8-4Q81-21 85-76 29-73 8-4M6 30Q-58 25-57-52-4-42 6 30" fill="#19664d"/>
+    <path d="M11-66Q-5-113 30-138 50-88 11-66M3 37Q26-9 86-6 67 38 3 37" fill="#418954"/>
+  </g>
+</svg>

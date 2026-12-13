@@ -48,7 +48,7 @@
 </template>
 
 <script setup>
-import { ref, watch, defineProps, defineEmits } from 'vue'
+import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { uploadAPI } from '../../services/api'
 import { useToastStore } from '../../stores/toast'

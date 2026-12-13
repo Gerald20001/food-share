@@ -3,7 +3,7 @@
     <div class="container">
       <div class="navbar-content">
         <router-link to="/" class="logo">
-          <span class="logo-icon">🍽️</span>
+          <img src="/food.svg" width="38" height="38" alt="" />
           <span class="logo-text">Food Share</span>
         </router-link>
 
@@ -13,7 +13,7 @@
           <router-link to="/blog" @click="closeMobileMenu">{{ $t('nav.blog') }}</router-link>
           <router-link to="/contact" @click="closeMobileMenu">{{ $t('nav.contact') }}</router-link>
           
-          <template v-if="authStore.isAuthenticated">
+          <template v-if="authStore.isAuthenticated && authStore.user">
             <router-link 
               v-if="authStore.isOrganization" 
               to="/dashboard" 
@@ -38,7 +38,7 @@
             <router-link 
               to="/notifications"
               @click="closeMobileMenu"
-              class="notification-link"
+              class="notification-link" :aria-label="$t('nav.notifications')"
             >
               🔔
               <span v-if="notificationsStore.unreadCount > 0" class="notification-badge">
@@ -197,10 +197,8 @@ watch(() => authStore.isAuthenticated, async (isAuth) => {
 }
 
 .logo-text {
-  background: var(--gradient-primary);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--accent-primary);
+  white-space: nowrap;
 }
 
 .nav-links {
@@ -340,7 +338,7 @@ watch(() => authStore.isAuthenticated, async (isAuth) => {
   transition: all 0.3s ease;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1080px) {
   .mobile-menu-toggle {
     display: flex;
   }
@@ -357,6 +355,7 @@ watch(() => authStore.isAuthenticated, async (isAuth) => {
     gap: 16px;
     transform: translateY(-100%);
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
     transition: all 0.3s ease;
     box-shadow: var(--shadow-lg);
@@ -365,6 +364,9 @@ watch(() => authStore.isAuthenticated, async (isAuth) => {
   .nav-links.active {
     transform: translateY(0);
     opacity: 1;
+    visibility: visible;
+    max-height: calc(100dvh - 70px);
+    overflow-y: auto;
     pointer-events: all;
   }
 
@@ -373,5 +375,17 @@ watch(() => authStore.isAuthenticated, async (isAuth) => {
     padding: 12px;
     text-align: center;
   }
+}
+
+@media (max-width: 480px) {
+  .container { padding: 0 12px; }
+  .navbar-content, .navbar-actions, .logo { gap: 6px; }
+  .logo { font-size: 1.06rem; }
+  .logo img { width: 30px; height: 30px; }
+  .lang-btn { padding: 6px; }
+  .theme-toggle, .mobile-menu-toggle { padding: 5px; }
+}
+@media (max-width: 350px) {
+  .logo img { display: none; }
 }
 </style>

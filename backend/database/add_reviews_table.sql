@@ -17,6 +17,7 @@ CREATE INDEX IF NOT EXISTS idx_reviews_reviewed ON reviews(reviewed_id);
 CREATE INDEX IF NOT EXISTS idx_reviews_reservation ON reviews(reservation_id);
 
 -- Trigger for updated_at
+DROP TRIGGER IF EXISTS update_reviews_updated_at ON reviews;
 CREATE TRIGGER update_reviews_updated_at BEFORE UPDATE ON reviews
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 

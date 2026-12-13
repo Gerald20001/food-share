@@ -39,7 +39,7 @@
             <div class="reservation-header">
               <div class="volunteer-info">
                 <img
-                  :src="reservation.volunteer.avatar"
+                  :src="reservation.volunteer.avatar || '/avatar.svg'"
                   :alt="reservation.volunteer.name"
                   class="volunteer-avatar"
                 />
@@ -58,13 +58,13 @@
               <div class="announcement-preview">
                 <img
                   :src="getAnnouncementImage(reservation.announcementId)"
-                  :alt="getAnnouncementTitle(reservation.announcementId)"
+                  :alt="reservation.announcement.title"
                   class="preview-image"
                 />
                 <div>
-                  <h4>{{ getAnnouncementTitle(reservation.announcementId) }}</h4>
+                  <h4>{{ reservation.announcement.title }}</h4>
                   <p class="preview-address">
-                    📍 {{ getAnnouncementAddress(reservation.announcementId) }}
+                    📍 {{ reservation.announcement.address }}
                   </p>
                 </div>
               </div>
@@ -113,7 +113,7 @@
             <div class="reservation-header">
               <div class="volunteer-info">
                 <img
-                  :src="reservation.volunteer.avatar"
+                  :src="reservation.volunteer.avatar || '/avatar.svg'"
                   :alt="reservation.volunteer.name"
                   class="volunteer-avatar"
                 />
@@ -132,13 +132,13 @@
               <div class="announcement-preview">
                 <img
                   :src="getAnnouncementImage(reservation.announcementId)"
-                  :alt="getAnnouncementTitle(reservation.announcementId)"
+                  :alt="reservation.announcement.title"
                   class="preview-image"
                 />
                 <div>
-                  <h4>{{ getAnnouncementTitle(reservation.announcementId) }}</h4>
+                  <h4>{{ reservation.announcement.title }}</h4>
                   <p class="preview-address">
-                    📍 {{ getAnnouncementAddress(reservation.announcementId) }}
+                    📍 {{ reservation.announcement.address }}
                   </p>
                 </div>
               </div>
@@ -186,7 +186,7 @@
             <div class="reservation-header">
               <div class="volunteer-info">
                 <img
-                  :src="reservation.volunteer.avatar || 'https://via.placeholder.com/50'"
+                  :src="reservation.volunteer.avatar || '/avatar.svg'"
                   :alt="reservation.volunteer.name"
                   class="volunteer-avatar"
                 />
@@ -205,13 +205,13 @@
               <div class="announcement-preview">
                 <img
                   :src="getAnnouncementImage(reservation.announcementId)"
-                  :alt="getAnnouncementTitle(reservation.announcementId)"
+                  :alt="reservation.announcement.title"
                   class="preview-image"
                 />
                 <div>
-                  <h4>{{ getAnnouncementTitle(reservation.announcementId) }}</h4>
+                  <h4>{{ reservation.announcement.title }}</h4>
                   <p class="preview-address">
-                    📍 {{ getAnnouncementAddress(reservation.announcementId) }}
+                    📍 {{ reservation.announcement.address }}
                   </p>
                 </div>
               </div>
@@ -255,7 +255,7 @@
               <div class="card-header">
                 <h3>{{ announcement.title }}</h3>
                 <span class="status-badge" :class="`status-${announcement.status}`">
-                  {{ announcement.status }}
+                  {{ $t('dashboard.status.' + announcement.status) }}
                 </span>
               </div>
               <p class="card-description">{{ announcement.description }}</p>
@@ -300,6 +300,7 @@
 </template>
 
 <script setup>
+import { apiOrigin } from '../services/api'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -311,7 +312,7 @@ import ReviewModal from '../components/common/ReviewModal.vue'
 import SkeletonLoader from '../components/common/SkeletonLoader.vue'
 
 const router = useRouter()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const authStore = useAuthStore()
 const announcementsStore = useAnnouncementsStore()
 const bookingsStore = useBookingsStore()
@@ -347,28 +348,18 @@ const completedReservations = computed(() => {
   return bookingsStore.reservations.filter(r => r.status === 'completed')
 })
 
-const getAnnouncementById = (id) => {
-  return announcementsStore.getAnnouncementById(id)
-}
-
-const getAnnouncementTitle = (id) => {
-  const announcement = getAnnouncementById(id)
-  return announcement?.title || 'Unknown'
-}
-
 const getAnnouncementImage = (id) => {
-  const announcement = getAnnouncementById(id)
-  return announcement?.image || 'https://via.placeholder.com/400x300'
+  return announcements.value.find(item => item.id === id)?.image || '/food.svg'
 }
 
-const getAnnouncementAddress = (id) => {
-  const announcement = getAnnouncementById(id)
-  return announcement?.address || 'Unknown address'
-}
+const loadAnnouncements = () => announcementsStore.loadAnnouncements({
+  organization_id: authStore.user.id, includeCompleted: true
+})
 
 const formatDate = (dateString) => {
   const date = new Date(dateString)
-  return date.toLocaleDateString('en-US', {
+  return date.toLocaleDateString(locale.value, {
+    timeZone: 'UTC',
     month: 'short',
     day: 'numeric'
   })
@@ -376,7 +367,7 @@ const formatDate = (dateString) => {
 
 const formatDateTime = (dateString) => {
   const date = new Date(dateString)
-  return date.toLocaleString('en-US', {
+  return date.toLocaleString(locale.value, {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
@@ -388,7 +379,7 @@ const approveReservation = async (id) => {
   try {
     const result = await bookingsStore.approveReservation(id)
     if (result.success) {
-      await bookingsStore.loadReservations()
+      await loadAnnouncements()
       toastStore.success(t('dashboard.approveSuccess') || 'Reservation approved!')
     } else {
       toastStore.error(result.message || t('dashboard.approveError') || 'Failed to approve reservation')
@@ -403,7 +394,7 @@ const rejectReservation = async (id) => {
     try {
       const result = await bookingsStore.rejectReservation(id)
       if (result.success) {
-        await bookingsStore.loadReservations()
+        await loadAnnouncements()
         toastStore.success(t('dashboard.rejectSuccess') || 'Reservation rejected')
       } else {
         toastStore.error(result.message || t('dashboard.rejectError') || 'Failed to reject reservation')
@@ -422,7 +413,7 @@ const completeReservation = async (id) => {
   try {
     const result = await bookingsStore.completeReservation(id)
     if (result.success) {
-      await bookingsStore.loadReservations()
+      await loadAnnouncements()
       toastStore.success(t('dashboard.completeSuccess') || 'Reservation marked as completed!')
     } else {
       toastStore.error(result.message || t('dashboard.completeError') || 'Failed to complete reservation')
@@ -439,8 +430,8 @@ const openReviewModal = (reservation) => {
   const formattedAvatar = volunteerAvatar 
     ? (volunteerAvatar.startsWith('http') 
         ? volunteerAvatar 
-        : `${import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:3000'}${volunteerAvatar.startsWith('/') ? volunteerAvatar : '/' + volunteerAvatar}`)
-    : 'https://via.placeholder.com/50'
+        : `${apiOrigin}${volunteerAvatar.startsWith('/') ? volunteerAvatar : '/' + volunteerAvatar}`)
+    : '/avatar.svg'
   
   targetUser.value = {
     id: reservation.volunteer.id,
@@ -461,7 +452,9 @@ const handleReviewSubmitted = async () => {
 const deleteAnnouncement = async (id) => {
   if (confirm('Are you sure you want to delete this announcement?')) {
     try {
-      await announcementsStore.deleteAnnouncement(id)
+      const result = await announcementsStore.deleteAnnouncement(id)
+      if (!result.success) return toastStore.error(result.message)
+      await loadAnnouncements()
       toastStore.success('Announcement deleted')
     } catch (error) {
       toastStore.error('Failed to delete announcement')
@@ -470,7 +463,7 @@ const deleteAnnouncement = async (id) => {
 }
 
 onMounted(() => {
-  announcementsStore.loadAnnouncements()
+  loadAnnouncements()
   bookingsStore.loadReservations()
 })
 </script>
@@ -807,6 +800,10 @@ onMounted(() => {
 }
 
 @media (max-width: 768px) {
+  .dashboard-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .stat-card { padding: 12px; }
+  .stat-label, .volunteer-info, .card-content { overflow-wrap: anywhere; }
+
   .dashboard-header {
     flex-direction: column;
     align-items: flex-start;

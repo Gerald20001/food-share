@@ -44,6 +44,7 @@ CREATE INDEX IF NOT EXISTS idx_user_badges_badge ON user_badges(badge_id);
 CREATE INDEX IF NOT EXISTS idx_badges_code ON badges(code);
 
 -- Trigger for user_stats updated_at
+DROP TRIGGER IF EXISTS update_user_stats_updated_at ON user_stats;
 CREATE TRIGGER update_user_stats_updated_at BEFORE UPDATE ON user_stats
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 

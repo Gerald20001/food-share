@@ -24,7 +24,7 @@ router.get('/', [
             a.address,
             a.latitude,
             a.longitude,
-            a.expiry_date,
+            a.expiry_date::text AS expiry_date,
             a.image_url,
             a.status,
             a.created_at,
@@ -44,8 +44,12 @@ router.get('/', [
           paramCount++
         }
     
+    if (req.query.includeCompleted !== 'true') {
+      queryText += ' AND a.expiry_date >= CURRENT_DATE'
+    }
+
     // By default, exclude completed and cancelled announcements (unless explicitly requested)
-    if (!status && !req.query.includeCompleted) {
+    if (!status && req.query.includeCompleted !== 'true') {
       queryText += ` AND a.status NOT IN ('completed', 'cancelled')`
     }
 
@@ -121,13 +125,14 @@ router.get('/:id', [
       `SELECT 
         a.id,
         a.organization_id,
+        a.title_en, a.title_uk, a.description_en, a.description_uk,
         ${language === 'uk' ? 'COALESCE(a.title_uk, a.title_en)' : 'a.title_en'} as title,
         ${language === 'uk' ? 'COALESCE(a.description_uk, a.description_en)' : 'a.description_en'} as description,
         a.category,
         a.address,
         a.latitude,
         a.longitude,
-        a.expiry_date,
+        a.expiry_date::text AS expiry_date,
         a.image_url,
         a.status,
         a.created_at,
@@ -148,6 +153,10 @@ router.get('/:id', [
       id: row.id,
       title: row.title,
       description: row.description,
+      titleEn: row.title_en,
+      titleUk: row.title_uk,
+      descriptionEn: row.description_en,
+      descriptionUk: row.description_uk,
       category: row.category,
       address: row.address,
       coordinates: row.latitude && row.longitude ? {
@@ -179,7 +188,9 @@ router.post('/', authenticate, requireRole(['organization']), [
   body('descriptionEn').notEmpty().withMessage('Description (English) is required'),
   body('category').isIn(['bakery', 'vegetables', 'dairy', 'fruits', 'prepared']).withMessage('Valid category is required'),
   body('address').notEmpty().withMessage('Address is required'),
-  body('expiryDate').isISO8601().withMessage('Valid expiry date is required')
+  body('latitude').optional({ values: 'null' }).isFloat({ min: -90, max: 90 }),
+  body('longitude').optional({ values: 'null' }).isFloat({ min: -180, max: 180 }),
+  body('expiryDate').isDate({ format: 'YYYY-MM-DD', strictMode: true }).withMessage('Valid expiry date is required')
 ], async (req, res) => {
   try {
     const errors = validationResult(req)
@@ -203,7 +214,8 @@ router.post('/', authenticate, requireRole(['organization']), [
     const result = await pool.query(
       `INSERT INTO announcements 
         (organization_id, title_en, title_uk, description_en, description_uk, category, address, latitude, longitude, expiry_date, image_url)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+       SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
+       WHERE $10::date >= CURRENT_DATE
        RETURNING *`,
       [
         req.user.id,
@@ -213,13 +225,14 @@ router.post('/', authenticate, requireRole(['organization']), [
         descriptionUk || null,
         category,
         address,
-        latitude || null,
-        longitude || null,
+        latitude ?? null,
+        longitude ?? null,
         expiryDate,
         imageUrl || null
       ]
     )
 
+    if (!result.rowCount) return res.status(400).json({ message: 'Expiry date is in the past' })
     const announcement = result.rows[0]
     
     // Notify volunteers about new announcement
@@ -264,9 +277,12 @@ router.put('/:id', authenticate, requireRole(['organization']), async (req, res)
       latitude,
       longitude,
       expiryDate,
-      imageUrl,
-      status
+      imageUrl
     } = req.body
+
+    if ('status' in req.body) {
+      return res.status(400).json({ message: 'Use the reservation workflow to change status' })
+    }
 
     // Check ownership
     const checkResult = await pool.query(
@@ -294,9 +310,8 @@ router.put('/:id', authenticate, requireRole(['organization']), async (req, res)
            longitude = COALESCE($8, longitude),
            expiry_date = COALESCE($9, expiry_date),
            image_url = COALESCE($10, image_url),
-           status = COALESCE($11, status),
            updated_at = CURRENT_TIMESTAMP
-       WHERE id = $12
+       WHERE id = $11
        RETURNING *`,
       [
         titleEn,
@@ -309,7 +324,6 @@ router.put('/:id', authenticate, requireRole(['organization']), async (req, res)
         longitude,
         expiryDate,
         imageUrl,
-        status,
         id
       ]
     )

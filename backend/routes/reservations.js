@@ -1,12 +1,13 @@
 import express from 'express'
 import { body, validationResult } from 'express-validator'
 import pool from '../config/database.js'
-import { authenticate } from '../middleware/auth.js'
+import { notifyReservationRequested, notifyReservationUpdate } from '../services/notifications.js'
+import { authenticate, requireRole } from '../middleware/auth.js'
 
 const router = express.Router()
 
 // Get all reservations (for organizations - their announcements' reservations)
-router.get('/organization', authenticate, async (req, res) => {
+router.get('/organization', authenticate, requireRole(['organization']), async (req, res) => {
   try {
     const result = await pool.query(
       `SELECT 
@@ -18,7 +19,7 @@ router.get('/organization', authenticate, async (req, res) => {
         r.requested_at,
         r.approved_at,
         r.completed_at,
-        a.title_en as announcement_title,
+        CASE WHEN $2 = 'uk' THEN COALESCE(a.title_uk, a.title_en) ELSE a.title_en END as announcement_title,
         a.image_url as announcement_image,
         a.address as announcement_address,
         u.name as volunteer_name,
@@ -30,7 +31,7 @@ router.get('/organization', authenticate, async (req, res) => {
       JOIN users u ON r.volunteer_id = u.id
       WHERE a.organization_id = $1
       ORDER BY r.requested_at DESC`,
-      [req.user.id]
+      [req.user.id, req.query.language || 'en']
     )
 
     const reservations = result.rows.map(row => ({
@@ -63,7 +64,7 @@ router.get('/organization', authenticate, async (req, res) => {
 })
 
 // Get volunteer's bookings
-router.get('/volunteer', authenticate, async (req, res) => {
+router.get('/volunteer', authenticate, requireRole(['volunteer']), async (req, res) => {
   try {
     const result = await pool.query(
       `SELECT 
@@ -74,11 +75,11 @@ router.get('/volunteer', authenticate, async (req, res) => {
         r.requested_at,
         r.approved_at,
         r.completed_at,
-        a.title_en as announcement_title,
-        a.description_en as announcement_description,
+        CASE WHEN $2 = 'uk' THEN COALESCE(a.title_uk, a.title_en) ELSE a.title_en END as announcement_title,
+        CASE WHEN $2 = 'uk' THEN COALESCE(a.description_uk, a.description_en) ELSE a.description_en END as announcement_description,
         a.image_url as announcement_image,
         a.address as announcement_address,
-        a.expiry_date as announcement_expiry,
+        a.expiry_date::text as announcement_expiry,
         u.id as organization_id,
         u.name as organization_name,
         u.avatar_url as organization_avatar
@@ -87,7 +88,7 @@ router.get('/volunteer', authenticate, async (req, res) => {
       JOIN users u ON a.organization_id = u.id
       WHERE r.volunteer_id = $1
       ORDER BY r.requested_at DESC`,
-      [req.user.id]
+      [req.user.id, req.query.language || 'en']
     )
 
     const bookings = result.rows.map(row => ({
@@ -120,332 +121,102 @@ router.get('/volunteer', authenticate, async (req, res) => {
   }
 })
 
-// Create reservation
-router.post('/', authenticate, [
-  body('announcementId').isUUID().withMessage('Valid announcement ID is required'),
-  body('message').optional().isString()
+// Claim the listing and create its reservation in a single statement.
+// PostgreSQL rechecks the WHERE clause after waiting on a concurrent update.
+router.post('/', authenticate, requireRole(['volunteer']), [
+  body('announcementId').isUUID(),
+  body('message').optional({ values: 'null' }).isString().trim().isLength({ max: 2000 })
 ], async (req, res) => {
+  const errors = validationResult(req)
+  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() })
+
+  const { announcementId, message } = req.body
   try {
-    const errors = validationResult(req)
-    if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() })
-    }
-
-    const { announcementId, message } = req.body
-
-    // Check if announcement exists and is active
-    const announcementCheck = await pool.query(
-      'SELECT id, status FROM announcements WHERE id = $1',
-      [announcementId]
-    )
-
-    if (announcementCheck.rows.length === 0) {
-      return res.status(404).json({ message: 'Announcement not found' })
-    }
-
-    if (announcementCheck.rows[0].status !== 'active') {
-      return res.status(400).json({ message: 'Announcement is not available' })
-    }
-
-    // Check if user already has a pending reservation
-    const existingReservation = await pool.query(
-      'SELECT id FROM reservations WHERE announcement_id = $1 AND volunteer_id = $2 AND status = $3',
-      [announcementId, req.user.id, 'pending']
-    )
-
-    if (existingReservation.rows.length > 0) {
-      return res.status(400).json({ message: 'You already have a pending request for this announcement' })
-    }
-
-    // Get announcement and organization info
-    const announcementInfo = await pool.query(
-      `SELECT a.id, a.title_en, a.title_uk, a.organization_id, u.name as organization_name
-       FROM announcements a
-       JOIN users u ON a.organization_id = u.id
-       WHERE a.id = $1`,
-      [announcementId]
-    )
-
-    if (announcementInfo.rows.length === 0) {
-      return res.status(404).json({ message: 'Announcement not found' })
-    }
-
-    const announcement = announcementInfo.rows[0]
-    const language = req.query.language || 'en'
-    const announcementTitle = language === 'uk' && announcement.title_uk 
-      ? announcement.title_uk 
-      : announcement.title_en
-
-    // Create reservation
-    const result = await pool.query(
-      `INSERT INTO reservations (announcement_id, volunteer_id, message, status)
-       VALUES ($1, $2, $3, 'pending')
-       RETURNING id, status, requested_at`,
+    const { rows } = await pool.query(
+      `WITH claimed AS (
+         UPDATE announcements SET status = 'reserved'
+         WHERE id = $1 AND status = 'active' AND expiry_date >= CURRENT_DATE
+         RETURNING id, organization_id, title_en, title_uk
+       ), booking AS (
+         INSERT INTO reservations (announcement_id, volunteer_id, message)
+         SELECT id, $2, $3 FROM claimed
+         RETURNING id
+       )
+       SELECT booking.id, organization_id, title_en, title_uk FROM booking CROSS JOIN claimed`,
       [announcementId, req.user.id, message || null]
     )
-
-    // Update announcement status to reserved
-    await pool.query(
-      'UPDATE announcements SET status = $1 WHERE id = $2',
-      ['reserved', announcementId]
-    )
-
-    // Notify organization about new reservation request
-    try {
-      const { notifyReservationRequested } = await import('../services/notifications.js')
-      const notificationResult = await notifyReservationRequested(announcement.organization_id, {
-        volunteerName: req.user.name,
-        announcementTitle: announcementTitle,
-        reservationId: result.rows[0].id,
-        volunteerMessage: message
-      })
-      
-      if (notificationResult && notificationResult.success) {
-        console.log(`✅ Notification created and sent to organization ${announcement.organization_id} about new reservation`)
-      } else {
-        console.log(`⚠️ Notification created but may not have been sent. Result:`, notificationResult)
-      }
-    } catch (notifError) {
-      console.error('❌ Notification error:', notifError)
-      console.error('Error stack:', notifError.stack)
+    const reservation = rows[0]
+    if (!reservation) {
+      const found = await pool.query('SELECT id FROM announcements WHERE id = $1', [announcementId])
+      return res.status(found.rowCount ? 409 : 404).json({ message: 'Announcement is not available' })
     }
 
-    res.status(201).json({
-      id: result.rows[0].id,
-      message: 'Reservation request created successfully'
-    })
+    await notifyReservationRequested(reservation.organization_id, {
+      volunteerName: req.user.name,
+      announcementTitle: req.query.language === 'uk' && reservation.title_uk || reservation.title_en,
+      volunteerMessage: message
+    }).catch(error => console.error('Reservation notification failed', error.message))
+    res.status(201).json({ id: reservation.id, message: 'Reservation request created successfully' })
   } catch (error) {
     console.error('Create reservation error:', error)
     res.status(500).json({ message: 'Server error' })
   }
 })
 
-// Approve reservation
-router.post('/:id/approve', authenticate, async (req, res) => {
-  try {
-    const { id } = req.params
-
-    // Check if reservation exists and announcement belongs to user
-    const checkResult = await pool.query(
-      `SELECT r.id, r.announcement_id, a.organization_id
-       FROM reservations r
-       JOIN announcements a ON r.announcement_id = a.id
-       WHERE r.id = $1`,
-      [id]
-    )
-
-    if (checkResult.rows.length === 0) {
-      return res.status(404).json({ message: 'Reservation not found' })
-    }
-
-    if (checkResult.rows[0].organization_id !== req.user.id) {
-      return res.status(403).json({ message: 'Not authorized' })
-    }
-
-    // Update reservation
-    await pool.query(
-      `UPDATE reservations 
-       SET status = 'approved', approved_at = CURRENT_TIMESTAMP
-       WHERE id = $1`,
-      [id]
-    )
-
-    // Update announcement status
-    await pool.query(
-      'UPDATE announcements SET status = $1 WHERE id = $2',
-      ['confirmed', checkResult.rows[0].announcement_id]
-    )
-
-    // Notify volunteer
+function transition(from, to, listingStatus) {
+  return async (req, res, next) => {
+    const cancelling = to === 'cancelled'
     try {
-      const reservationResult = await pool.query(
-        'SELECT volunteer_id FROM reservations WHERE id = $1',
-        [id]
+      const { rows } = await pool.query(
+        `WITH current_booking AS (
+           SELECT r.id, r.status, r.volunteer_id, a.id AS announcement_id,
+                  a.organization_id, a.status AS listing_status, a.expiry_date
+           FROM reservations r JOIN announcements a ON a.id = r.announcement_id
+           WHERE r.id = $1 FOR UPDATE OF a, r
+         ), changed AS (
+           UPDATE reservations r SET status = $4,
+             approved_at = CASE WHEN $4 = 'approved' THEN NOW() ELSE r.approved_at END,
+             completed_at = CASE WHEN $4 = 'completed' THEN NOW() ELSE r.completed_at END
+           FROM current_booking b
+           WHERE r.id = b.id AND b.status = $3 AND b.listing_status = $5
+             AND (CASE WHEN $4 = 'cancelled' THEN b.volunteer_id ELSE b.organization_id END) = $2
+             AND ($4 <> 'approved' OR b.expiry_date >= CURRENT_DATE)
+           RETURNING r.announcement_id
+         ), listing AS (
+           UPDATE announcements SET status = $6 FROM changed
+           WHERE id = changed.announcement_id RETURNING id
+         )
+         SELECT b.*, listing.id AS updated FROM current_booking b LEFT JOIN listing ON true`,
+        [req.params.id, req.user.id, from, to, from === 'pending' ? 'reserved' : 'confirmed', listingStatus]
       )
-      if (reservationResult.rows.length > 0) {
-        const { notifyReservationUpdate } = await import('../services/notifications.js')
-        await notifyReservationUpdate(reservationResult.rows[0].volunteer_id, { id }, 'approved')
-        console.log(`📧 Notification sent to volunteer about approved reservation`)
-      }
-    } catch (notifError) {
-      console.error('Notification error (non-critical):', notifError)
-    }
+      const booking = rows[0]
+      if (!booking) return res.status(404).json({ message: 'Reservation not found' })
+      const owner = cancelling ? booking.volunteer_id : booking.organization_id
+      if (owner !== req.user.id) return res.status(403).json({ message: 'Not authorized' })
+      if (!booking.updated) return res.status(409).json({ message: 'Reservation cannot be changed' })
 
-    res.json({ message: 'Reservation approved successfully' })
-  } catch (error) {
-    console.error('Approve reservation error:', error)
-    res.status(500).json({ message: 'Server error' })
+      if (!cancelling) {
+        await notifyReservationUpdate(booking.volunteer_id, booking, to)
+          .catch(error => console.error('Reservation notification failed', error.message))
+      }
+      res.json({ message: 'Reservation ' + to })
+    } catch (error) {
+      next(error)
+    }
   }
+}
+
+router.param('id', (req, res, next, id) => {
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) {
+    return res.status(400).json({ message: 'Invalid reservation ID' })
+  }
+  next()
 })
 
-// Reject reservation
-router.post('/:id/reject', authenticate, async (req, res) => {
-  try {
-    const { id } = req.params
-
-    // Check if reservation exists and announcement belongs to user
-    const checkResult = await pool.query(
-      `SELECT r.id, r.announcement_id, a.organization_id, a.status
-       FROM reservations r
-       JOIN announcements a ON r.announcement_id = a.id
-       WHERE r.id = $1`,
-      [id]
-    )
-
-    if (checkResult.rows.length === 0) {
-      return res.status(404).json({ message: 'Reservation not found' })
-    }
-
-    if (checkResult.rows[0].organization_id !== req.user.id) {
-      return res.status(403).json({ message: 'Not authorized' })
-    }
-
-    // Update reservation
-    await pool.query(
-      `UPDATE reservations SET status = 'rejected' WHERE id = $1`,
-      [id]
-    )
-
-    // If this was the only reservation, set announcement back to active
-    const otherReservations = await pool.query(
-      `SELECT id FROM reservations 
-       WHERE announcement_id = $1 AND status = 'pending' AND id != $2`,
-      [checkResult.rows[0].announcement_id, id]
-    )
-
-    if (otherReservations.rows.length === 0 && checkResult.rows[0].status === 'reserved') {
-      await pool.query(
-        'UPDATE announcements SET status = $1 WHERE id = $2',
-        ['active', checkResult.rows[0].announcement_id]
-      )
-    }
-
-    // Notify volunteer
-    try {
-      const reservationResult = await pool.query(
-        'SELECT volunteer_id FROM reservations WHERE id = $1',
-        [id]
-      )
-      if (reservationResult.rows.length > 0) {
-        const { notifyReservationUpdate } = await import('../services/notifications.js')
-        await notifyReservationUpdate(reservationResult.rows[0].volunteer_id, { id }, 'rejected')
-        console.log(`📧 Notification sent to volunteer about rejected reservation`)
-      }
-    } catch (notifError) {
-      console.error('Notification error (non-critical):', notifError)
-    }
-
-    res.json({ message: 'Reservation rejected' })
-  } catch (error) {
-    console.error('Reject reservation error:', error)
-    res.status(500).json({ message: 'Server error' })
-  }
-})
-
-// Cancel reservation (by volunteer)
-router.delete('/:id', authenticate, async (req, res) => {
-  try {
-    const { id } = req.params
-
-    // Check if reservation exists and belongs to user
-    const checkResult = await pool.query(
-      `SELECT r.id, r.announcement_id, r.status, a.status as announcement_status
-       FROM reservations r
-       JOIN announcements a ON r.announcement_id = a.id
-       WHERE r.id = $1 AND r.volunteer_id = $2`,
-      [id, req.user.id]
-    )
-
-    if (checkResult.rows.length === 0) {
-      return res.status(404).json({ message: 'Reservation not found' })
-    }
-
-    if (checkResult.rows[0].status !== 'pending') {
-      return res.status(400).json({ message: 'Only pending reservations can be cancelled' })
-    }
-
-    // Delete reservation
-    await pool.query('DELETE FROM reservations WHERE id = $1', [id])
-
-    // If announcement was reserved, set it back to active
-    if (checkResult.rows[0].announcement_status === 'reserved') {
-      const otherReservations = await pool.query(
-        `SELECT id FROM reservations 
-         WHERE announcement_id = $1 AND status = 'pending'`,
-        [checkResult.rows[0].announcement_id]
-      )
-
-      if (otherReservations.rows.length === 0) {
-        await pool.query(
-          'UPDATE announcements SET status = $1 WHERE id = $2',
-          ['active', checkResult.rows[0].announcement_id]
-        )
-      }
-    }
-
-    res.json({ message: 'Reservation cancelled successfully' })
-  } catch (error) {
-    console.error('Cancel reservation error:', error)
-    res.status(500).json({ message: 'Server error' })
-  }
-})
-
-// Complete reservation
-router.post('/:id/complete', authenticate, async (req, res) => {
-  try {
-    const { id } = req.params
-
-    // Check if reservation exists and announcement belongs to user
-    const checkResult = await pool.query(
-      `SELECT r.id, r.announcement_id, a.organization_id
-       FROM reservations r
-       JOIN announcements a ON r.announcement_id = a.id
-       WHERE r.id = $1`,
-      [id]
-    )
-
-    if (checkResult.rows.length === 0) {
-      return res.status(404).json({ message: 'Reservation not found' })
-    }
-
-    if (checkResult.rows[0].organization_id !== req.user.id) {
-      return res.status(403).json({ message: 'Not authorized' })
-    }
-
-    // Update reservation
-    await pool.query(
-      `UPDATE reservations 
-       SET status = 'completed', completed_at = CURRENT_TIMESTAMP
-       WHERE id = $1`,
-      [id]
-    )
-
-    // Update announcement status
-    await pool.query(
-      'UPDATE announcements SET status = $1 WHERE id = $2',
-      ['completed', checkResult.rows[0].announcement_id]
-    )
-
-    // Notify volunteer
-    try {
-      const reservationResult = await pool.query(
-        'SELECT volunteer_id FROM reservations WHERE id = $1',
-        [id]
-      )
-      if (reservationResult.rows.length > 0) {
-        const { notifyReservationUpdate } = await import('../services/notifications.js')
-        await notifyReservationUpdate(reservationResult.rows[0].volunteer_id, { id }, 'completed')
-      }
-    } catch (notifError) {
-      console.error('Notification error (non-critical):', notifError)
-    }
-
-    res.json({ message: 'Reservation marked as completed' })
-  } catch (error) {
-    console.error('Complete reservation error:', error)
-    res.status(500).json({ message: 'Server error' })
-  }
-})
+const organization = [authenticate, requireRole(['organization'])]
+router.post('/:id/approve', organization, transition('pending', 'approved', 'confirmed'))
+router.post('/:id/reject', organization, transition('pending', 'rejected', 'active'))
+router.post('/:id/complete', organization, transition('approved', 'completed', 'completed'))
+router.delete('/:id', authenticate, requireRole(['volunteer']), transition('pending', 'cancelled', 'active'))
 
 export default router
-

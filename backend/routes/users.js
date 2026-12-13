@@ -2,29 +2,14 @@ import express from 'express'
 import { body, validationResult } from 'express-validator'
 import bcrypt from 'bcryptjs'
 import pool from '../config/database.js'
-import { authenticate } from '../middleware/auth.js'
+import { authenticate, optionalAuthentication } from '../middleware/auth.js'
 
 const router = express.Router()
 
 // Get user profile
-router.get('/:id', async (req, res) => {
+router.get('/:id', optionalAuthentication, async (req, res) => {
   try {
     const { id } = req.params
-    const { language = 'en' } = req.query
-
-    console.log('Getting user profile for ID:', id, 'Type:', typeof id)
-
-    // First, ensure cover_image column exists
-    try {
-      await pool.query(`
-        ALTER TABLE users 
-        ADD COLUMN IF NOT EXISTS cover_image TEXT
-      `)
-    } catch (alterError) {
-      // Column might already exist, ignore error
-      console.log('Cover image column check:', alterError.message)
-    }
-
     const result = await pool.query(
       `SELECT 
         u.id,
@@ -53,12 +38,10 @@ router.get('/:id', async (req, res) => {
     res.json({
       id: user.id,
       name: user.name,
-      email: user.email,
+      ...(req.user?.id === user.id && { email: user.email, phone: user.phone, address: user.address }),
       role: user.role,
       avatar: user.avatar_url,
       coverImage: user.cover_image,
-      phone: user.phone,
-      address: user.address,
       language: user.language,
       joinedDate: user.created_at,
       stats: {
@@ -89,7 +72,7 @@ router.put('/:id', authenticate, [
   try {
     const errors = validationResult(req)
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() })
+      return res.status(400).json({ errors: errors.array().map(({ path, msg }) => ({ path, msg })) })
     }
 
     const { id } = req.params
@@ -144,7 +127,7 @@ router.post('/:id/change-password', authenticate, [
   try {
     const errors = validationResult(req)
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() })
+      return res.status(400).json({ errors: errors.array().map(({ path, msg }) => ({ path, msg })) })
     }
 
     const { id } = req.params

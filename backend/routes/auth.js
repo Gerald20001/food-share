@@ -20,7 +20,7 @@ router.post('/register', [
       const errorMessages = errors.array().map(err => err.msg).join(', ')
       return res.status(400).json({ 
         message: errorMessages,
-        errors: errors.array() 
+        errors: errors.array().map(({ path, msg }) => ({ path, msg }))
       })
     }
 
@@ -93,7 +93,7 @@ router.post('/login', [
       const errorMessages = errors.array().map(err => err.msg).join(', ')
       return res.status(400).json({ 
         message: errorMessages,
-        errors: errors.array() 
+        errors: errors.array().map(({ path, msg }) => ({ path, msg }))
       })
     }
 

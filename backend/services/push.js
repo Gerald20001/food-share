@@ -10,18 +10,21 @@ const vapidKeys = {
   privateKey: process.env.VAPID_PRIVATE_KEY || ''
 }
 
-if (vapidKeys.publicKey && vapidKeys.privateKey) {
+const contact = process.env.VAPID_CONTACT || process.env.SMTP_USER
+const configured = contact && vapidKeys.publicKey && vapidKeys.privateKey
+if (configured) {
   webpush.setVapidDetails(
-    'mailto:' + (process.env.SMTP_USER || 'admin@foodshare.com'),
+    'mailto:' + contact,
     vapidKeys.publicKey,
     vapidKeys.privateKey
   )
   console.log('✅ Push notifications configured')
 } else {
-  console.log('⚠️ Push notifications not configured (VAPID keys missing)')
+  console.log('⚠️ Push notifications not configured (VAPID keys or contact missing)')
 }
 
 export const sendPushNotification = async (userId, notification) => {
+  if (!configured) return { success: false, message: 'Push notifications disabled' }
   try {
     // Get user's push subscriptions
     const subscriptions = await pool.query(
@@ -75,6 +78,6 @@ export const sendPushNotification = async (userId, notification) => {
 }
 
 export const getVapidPublicKey = () => {
-  return vapidKeys.publicKey
+  return configured ? vapidKeys.publicKey : ''
 }
 

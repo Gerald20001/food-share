@@ -20,7 +20,7 @@
             </div>
 
             <div class="announcement-preview">
-              <img :src="announcement.image || 'https://via.placeholder.com/400x300'" :alt="announcement.title" />
+              <img :src="announcement.image || '/food.svg'" :alt="announcement.title" />
               <div>
                 <h4>{{ announcement.title }}</h4>
                 <p>📍 {{ announcement.address }}</p>
@@ -41,7 +41,7 @@
 </template>
 
 <script setup>
-import { ref, defineProps, defineEmits } from 'vue'
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useBookingsStore } from '../../stores/bookings'
@@ -81,10 +81,10 @@ const handleSubmit = async () => {
       toastStore.success(t('reservation.success'))
       emit('success')
       close()
+      router.push('/bookings')
     } else {
       toastStore.error(result.message || t('common.error'))
     }
-    router.push('/bookings')
   } catch (error) {
     toastStore.error(error.message || 'Failed to send reservation request')
   } finally {

@@ -25,7 +25,6 @@ const props = defineProps({
 })
 
 const chartCanvas = ref(null)
-let chart = null
 
 const drawChart = () => {
   if (!chartCanvas.value) return
@@ -40,7 +39,7 @@ const drawChart = () => {
 
   if (props.data.length === 0) return
 
-  const maxValue = Math.max(...props.data)
+  const maxValue = Math.max(1, ...props.data)
   const barWidth = width / props.data.length - 10
   const spacing = 10
 
@@ -54,13 +53,13 @@ const drawChart = () => {
     ctx.fillRect(x, y, barWidth, barHeight)
 
     // Draw value label
-    ctx.fillStyle = '#fff'
+    ctx.fillStyle = props.color
     ctx.font = '12px sans-serif'
     ctx.textAlign = 'center'
     ctx.fillText(value, x + barWidth / 2, y - 5)
 
     // Draw label
-    ctx.fillStyle = '#666'
+    ctx.fillStyle = props.color
     ctx.font = '10px sans-serif'
     ctx.fillText(props.labels[index] || '', x + barWidth / 2, height - 5)
   })

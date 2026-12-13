@@ -40,7 +40,7 @@ router.get('/user/:id', async (req, res) => {
 router.post('/', authenticate, [
   body('reservation_id').isUUID().withMessage('Valid reservation ID is required'),
   body('rating').isInt({ min: 1, max: 5 }).withMessage('Rating must be between 1 and 5'),
-  body('comment').optional().isString().trim()
+  body('comment').optional({ values: 'null' }).isString().trim()
 ], async (req, res) => {
   try {
     const errors = validationResult(req)
@@ -79,14 +79,14 @@ router.post('/', authenticate, [
 
     // Determine who is being reviewed
     let reviewed_id
-    if (req.user.role === 'organization') {
+    if (req.user.role === 'organization' && reservation.organization_id === reviewer_id) {
       // Organization is reviewing the volunteer
       reviewed_id = reservation.volunteer_id
-    } else if (req.user.role === 'volunteer') {
+    } else if (req.user.role === 'volunteer' && reservation.volunteer_id === reviewer_id) {
       // Volunteer is reviewing the organization
       reviewed_id = reservation.organization_id
     } else {
-      return res.status(403).json({ message: 'Invalid role' })
+      return res.status(403).json({ message: 'Only participants can review a pickup' })
     }
 
     // Check if review already exists

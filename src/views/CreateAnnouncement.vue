@@ -12,7 +12,7 @@
               type="text"
               required
               class="input"
-              placeholder="e.g., Fresh Pastries from Bakery"
+              :placeholder="$t('createAnnouncement.titleLabel')"
             />
           </div>
 
@@ -23,7 +23,7 @@
               required
               class="input"
               rows="4"
-              placeholder="Describe the food available..."
+              :placeholder="$t('createAnnouncement.descriptionLabel')"
             ></textarea>
           </div>
 
@@ -60,11 +60,14 @@
               required
               class="input"
               :placeholder="$t('createAnnouncement.addressPlaceholder')"
-              @blur="geocodeAddress"
+              @input="form.coordinates = { lat: null, lng: null }"
             />
           </div>
 
-          <div class="form-row" v-if="form.coordinates.lat">
+          <button type="button" class="btn btn-secondary" :disabled="!form.address || locating" @click="geocodeAddress">
+            {{ $t('createAnnouncement.locate') }}
+          </button>
+          <div class="form-row">
             <div class="form-group">
               <label>{{ $t('createAnnouncement.latitude') }}</label>
               <input
@@ -72,7 +75,7 @@
                 type="number"
                 step="any"
                 class="input"
-                readonly
+                min="-90" max="90"
               />
             </div>
             <div class="form-group">
@@ -82,7 +85,7 @@
                 type="number"
                 step="any"
                 class="input"
-                readonly
+                min="-180" max="180"
               />
             </div>
           </div>
@@ -109,7 +112,7 @@
           </div>
 
           <div class="form-actions">
-            <button type="submit" class="btn btn-primary" :disabled="loading">
+            <button type="submit" class="btn btn-primary" :disabled="loading || locating">
               {{ loading ? $t('createAnnouncement.saving') : isEdit ? $t('createAnnouncement.update') : $t('createAnnouncement.create') }}
             </button>
             <router-link to="/dashboard" class="btn btn-secondary">{{ $t('common.cancel') }}</router-link>
@@ -129,13 +132,15 @@ import { useToastStore } from '../stores/toast'
 
 const route = useRoute()
 const router = useRouter()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const announcementsStore = useAnnouncementsStore()
 const toastStore = useToastStore()
 
 const isEdit = computed(() => !!route.params.id)
 const loading = ref(false)
 const imagePreview = ref(null)
+const original = ref(null)
+const locating = ref(false)
 
 const form = ref({
   title: '',
@@ -156,33 +161,30 @@ const minDate = computed(() => {
 })
 
 const geocodeAddress = async () => {
-  if (!form.value.address) return
+  const address = form.value.address
+  if (!address || locating.value) return
+  locating.value = true
   
   try {
     // Use Nominatim (OpenStreetMap) geocoding API
-    const encodedAddress = encodeURIComponent(form.value.address + ', Ukraine')
-    const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodedAddress}&limit=1`, {
-      headers: {
-        'User-Agent': 'FoodShare App' // Nominatim requires a User-Agent
-      }
-    })
-    
+    const encodedAddress = encodeURIComponent(address + ', Ukraine')
+    const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodedAddress}&limit=1`)
     const data = await response.json()
+    if (form.value.address !== address) return
     
     if (data && data.length > 0) {
       form.value.coordinates = {
         lat: parseFloat(data[0].lat),
         lng: parseFloat(data[0].lon)
       }
-      toastStore.success('Address geocoded successfully')
+      toastStore.success(t('createAnnouncement.located'))
     } else {
-      toastStore.error('Could not find coordinates for this address')
-      form.value.coordinates = { lat: null, lng: null }
+      toastStore.error(t('createAnnouncement.locateError'))
     }
-  } catch (error) {
-    console.error('Geocoding error:', error)
-    toastStore.error('Failed to geocode address. Please enter coordinates manually.')
-    form.value.coordinates = { lat: null, lng: null }
+  } catch {
+    toastStore.error(t('createAnnouncement.locateError'))
+  } finally {
+    locating.value = false
   }
 }
 
@@ -211,6 +213,7 @@ const loadAnnouncement = async () => {
     try {
       const announcement = await announcementsStore.getAnnouncementById(route.params.id)
       if (announcement) {
+        original.value = announcement
         form.value = {
           title: announcement.title,
           description: announcement.description,
@@ -241,8 +244,18 @@ const handleSubmit = async () => {
       return
     }
 
-    const result = isEdit.value 
-      ? await announcementsStore.updateAnnouncement(route.params.id, form.value)
+    const changes = { ...form.value }
+    // Keep the other translation when editing an existing bilingual listing.
+    if (locale.value === 'uk' && original.value?.titleUk) {
+      changes.titleUk = changes.title
+      changes.title = original.value.titleEn
+    }
+    if (locale.value === 'uk' && original.value?.descriptionUk) {
+      changes.descriptionUk = changes.description
+      changes.description = original.value.descriptionEn
+    }
+    const result = isEdit.value
+      ? await announcementsStore.updateAnnouncement(route.params.id, changes)
       : await announcementsStore.createAnnouncement(form.value)
     
     if (result.success) {

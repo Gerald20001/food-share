@@ -3,7 +3,7 @@ services:
     name: food-share-backend
     env: node
     plan: free
-    buildCommand: cd backend && npm install
+    buildCommand: cd backend && npm ci --omit=dev
     startCommand: cd backend && npm start
     envVars:
       - key: NODE_ENV
@@ -34,13 +34,13 @@ services:
           property: password
       - key: JWT_SECRET
         generateValue: true
-      - key: EMAIL_HOST
+      - key: SMTP_HOST
         sync: false  # Встановіть вручну
-      - key: EMAIL_PORT
+      - key: SMTP_PORT
         value: 587
-      - key: EMAIL_USER
+      - key: SMTP_USER
         sync: false  # Встановіть вручну
-      - key: EMAIL_PASS
+      - key: SMTP_PASS
         sync: false  # Встановіть вручну
 
 databases:

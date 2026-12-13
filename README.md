@@ -1,217 +1,89 @@
-# Food Share - Full Stack Application
+# Food Share
 
-A platform for sharing surplus food between organizations and volunteers, built with Vue.js frontend and Node.js/Express/PostgreSQL backend.
+[![Check](https://github.com/Gerald20001/food-share/actions/workflows/check.yml/badge.svg)](https://github.com/Gerald20001/food-share/actions/workflows/check.yml)
+[![License MIT](https://img.shields.io/badge/license-MIT-126143)](LICENSE)
 
-## Features
+Food Share helps a local organization match a surplus food offer with one volunteer. A bakery can post six loaves, a volunteer can request the batch on a map, and the bakery can confirm who will collect it. The interface supports English and Ukrainian.
 
-- 🎨 **Modern Design** - Beautiful, responsive UI with dark/light theme support
-- 🌍 **Multilingual** - English and Ukrainian language support
-- 🗺️ **Interactive Maps** - Leaflet maps with markers for food locations
-- 👥 **User Roles** - Support for Organizations and Volunteers
-- 📱 **Fully Responsive** - Works seamlessly on desktop, tablet, and mobile
-- 🔐 **JWT Authentication** - Secure authentication system
-- 🔔 **Toast Notifications** - User-friendly notifications
-- 🎯 **Dashboard** - Organization dashboard for managing announcements
-- 📦 **Reservations** - Volunteer booking system with approval workflow
-- 🗄️ **PostgreSQL Database** - Robust data storage
+**Project stage** · Pre-pilot. The local demo uses fictional accounts and a sample location in Kyiv. Its counters describe that temporary database only. No field deployments have been verified.
 
-## Tech Stack
+[Try a pickup](#try-a-pickup) · [Run your own instance](#run-your-own-instance) · [Pilot checklist](docs/pilot.md) · [Contribute](CONTRIBUTING.md)
 
-### Frontend
-- **Vue 3** - Progressive JavaScript framework
-- **Vite** - Next-generation frontend tooling
-- **Vue Router** - Official router for Vue.js
-- **Pinia** - State management for Vue
-- **Vue I18n** - Internationalization
-- **Leaflet** - Interactive maps
-- **Axios** - HTTP client
+## Try a pickup
 
-### Backend
-- **Node.js** - JavaScript runtime
-- **Express** - Web framework
-- **PostgreSQL** - Relational database
-- **JWT** - Authentication
-- **bcryptjs** - Password hashing
+Use Node.js 24 and npm as a regular user. The demo starts its own temporary PostgreSQL 17 cluster and API on loopback. You can leave PostgreSQL, Docker, mail credentials and environment files out of this setup.
 
-## Project Structure
-
-```
-├── backend/
-│   ├── config/          # Database configuration
-│   ├── database/        # Database schema and initialization
-│   ├── middleware/      # Auth middleware
-│   ├── routes/          # API routes
-│   └── server.js        # Express server
-├── src/
-│   ├── components/      # Vue components
-│   ├── i18n/           # Internationalization
-│   ├── router/         # Vue Router
-│   ├── services/       # API service
-│   ├── stores/         # Pinia stores
-│   └── views/          # Page components
-└── package.json
+```sh
+git clone https://github.com/Gerald20001/food-share.git
+cd food-share
+npm ci
+npm ci --prefix backend
+npm run demo
 ```
 
-## Getting Started
+Open [127.0.0.1:5174](http://127.0.0.1:5174). Use the buttons in the **Local demo** bar.
 
-### Prerequisites
+1. Choose **Volunteer**. Open **Six loaves of sourdough** with **View**, choose **Request to Reserve**, then **Send Request**. The message is optional.
+2. Check that **My Bookings** shows **Pending**. Choose **Organization** in the same tab.
+3. Choose **Approve**, then **Mark as Completed**. The request moves to the archive. The home page now counts one completed pickup.
+4. To try another offer, use **Create New Announcement** or restart the demo. Select **UK** to try the Ukrainian interface.
 
-- Node.js 16+
-- PostgreSQL 12+
-- npm or yarn
+Use fictional information only. The sample location is for map testing. Stop with Ctrl+C. Restarting creates a fresh database and credentials. Keep the demo local because anyone who can access its web server can use both sample roles. Map tiles and the optional address lookup require internet access.
 
-### Backend Setup
+## Run your own instance
 
-1. Navigate to backend directory:
-```bash
-cd backend
+The Vue client and Express API use separate npm installations. Run both `npm ci` commands above, then create an empty PostgreSQL database named `foodshare`. The database role needs permission to create tables and the `uuid-ossp` extension.
+
+1. Copy [backend/.env.example](backend/.env.example) to `backend/.env`. Set the database credentials and a private `JWT_SECRET`. To generate a random value locally, run `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
+2. From the repository root, initialize the schema and start the API.
+
+```sh
+npm run db:init --prefix backend
+npm run dev --prefix backend
 ```
 
-2. Install dependencies:
-```bash
-npm install
-```
+3. In another terminal, run `npm run dev` in the root. Open [localhost:5173](http://localhost:5173). Check [API health](http://localhost:3000/api/health) and [database-backed statistics](http://localhost:3000/api/public/stats).
+4. Register an organization and a volunteer using separate browser profiles. This setup starts without sample accounts.
 
-3. Create PostgreSQL database:
-```sql
-CREATE DATABASE foodshare;
-```
+The initializer applies all SQL scripts in one transaction. Running it again preserves user data. Back up existing databases before upgrading. Uploaded files are stored under `backend/uploads` by default. Back them up separately or set `UPLOAD_DIR` to an absolute persistent path.
 
-4. Create `.env` file:
-```bash
-cp .env.example .env
-```
+| Setting | Where | Purpose |
+| --- | --- | --- |
+| `VITE_API_URL` | Root `.env` | API URL including `/api`. Defaults to `http://localhost:3000/api`. Set it before building for a different host. |
+| `FRONTEND_URL` | Backend | Allowed client origin and base URL for email links. Defaults to `http://localhost:5173`. |
+| `SMTP_*` | Backend | Optional mail transport. In-app notifications work without it. |
+| `VAPID_*` | Backend | Optional push delivery configuration. The demo disables external delivery. |
 
-5. Update `.env` with your database credentials:
-```
-DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=foodshare
-DB_USER=postgres
-DB_PASSWORD=your_password
-JWT_SECRET=your-secret-key-change-in-production
-```
+### What gets shared
 
-6. Initialize database:
-```bash
-node database/init.js
-```
-
-7. Start backend server:
-```bash
-npm run dev
-```
-
-Backend will run on `http://localhost:3000`
-
-### Frontend Setup
-
-1. Install dependencies:
-```bash
-npm install
-```
-
-2. Create `.env` file (optional):
-```
-VITE_API_URL=http://localhost:3000/api
-```
-
-3. Start development server:
-```bash
-npm run dev
-```
-
-Frontend will run on `http://localhost:5173`
-
-## API Endpoints
-
-### Authentication
-- `POST /api/auth/register` - Register new user
-- `POST /api/auth/login` - Login
-- `GET /api/auth/me` - Get current user
-
-### Announcements
-- `GET /api/announcements` - Get all announcements (with filters)
-- `GET /api/announcements/:id` - Get single announcement
-- `POST /api/announcements` - Create announcement (organization only)
-- `PUT /api/announcements/:id` - Update announcement
-- `DELETE /api/announcements/:id` - Delete announcement
-
-### Reservations
-- `GET /api/reservations/organization` - Get organization's reservations
-- `GET /api/reservations/volunteer` - Get volunteer's bookings
-- `POST /api/reservations` - Create reservation
-- `POST /api/reservations/:id/approve` - Approve reservation
-- `POST /api/reservations/:id/reject` - Reject reservation
-- `POST /api/reservations/:id/complete` - Complete reservation
-- `DELETE /api/reservations/:id` - Cancel reservation
-
-### Users
-- `GET /api/users/:id` - Get user profile
-- `PUT /api/users/:id` - Update user profile
-- `POST /api/users/:id/change-password` - Change password
-
-## Database Schema
-
-- **users** - User accounts (volunteers and organizations)
-- **organizations** - Additional organization information
-- **announcements** - Food announcements with multilingual support (en/uk)
-- **reservations** - Volunteer reservations/requests
-
-## Features
-
-### Multilingual Support
-- English and Ukrainian
-- Language switcher in navbar
-- All content translated
-- Language preference saved in database
-
-### Map Integration
-- Interactive Leaflet maps
-- Markers for food locations
-- Map preview in announcement details
-- Full map view on map page
-
-### User Roles
-- **Organization**: Can create announcements, approve/reject reservations
-- **Volunteer**: Can browse food, create reservations, manage bookings
+Offer descriptions, pickup addresses, coordinates and uploaded images are public. The organization handling a request sees the volunteer’s email, optional phone number and message. Profile contact fields are visible to the account owner. Use a public collection point. The map uses OpenStreetMap tiles. The address lookup button sends the entered address to Nominatim and limits the search text to Ukraine. You can enter coordinates manually.
 
 ## Development
 
-### Backend
-```bash
-cd backend
-npm run dev  # Development with auto-reload
-npm start    # Production
-```
+| Command from the root | Result |
+| --- | --- |
+| `npm test` | API integration tests against an isolated PostgreSQL cluster |
+| `npm run build` | Production client in `dist/` |
+| `npm run check` | Client build and integration tests, as run by [CI](.github/workflows/check.yml) |
 
-### Frontend
-```bash
-npm run dev     # Development
-npm run build   # Production build
-npm run preview # Preview production build
-```
+The demo and tests use [embedded-postgres](https://github.com/leinelissen/embedded-postgres). Install platform-specific optional dependencies and run as a non-root user. If port 5174 is busy, stop the earlier demo before launching another one.
 
-## Environment Variables
+### How a pickup changes state
 
-### Backend (.env)
-```
-PORT=3000
-NODE_ENV=development
-DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=foodshare
-DB_USER=postgres
-DB_PASSWORD=postgres
-JWT_SECRET=your-secret-key
-JWT_EXPIRES_IN=7d
-```
+| Action | Reservation | Offer |
+| --- | --- | --- |
+| Organization publishes | None | Active |
+| Volunteer requests | Pending | Reserved |
+| Owner approves | Approved | Confirmed |
+| Owner rejects or volunteer cancels a pending request | Rejected or cancelled | Active |
+| Owner records collection | Completed | Completed |
 
-### Frontend (.env)
-```
-VITE_API_URL=http://localhost:3000/api
-```
+The [reservation routes](backend/routes/reservations.js) claim an offer and create its booking in one PostgreSQL statement. A competing request receives HTTP 409. Expiry is checked against the database calendar date. Only participants can review a completed pickup. One pickup may contain many items, so the counter measures handoffs.
 
-## License
+The client lives in [src](src) with Pinia stores and a shared [API client](src/services/api.js). See [database setup](backend/database/initialize.js) and [executable API examples](backend/test/api.test.js) for the server contract.
 
-MIT
+## Next steps
+
+The first field goal is a supervised rehearsal with an organization and a volunteer. Planned improvements include pickup time windows, a way to handle missed collections, and accessibility checks with Ukrainian-speaking volunteers. See the [pilot checklist](docs/pilot.md) for how to record results.
+
+[MIT license](LICENSE)

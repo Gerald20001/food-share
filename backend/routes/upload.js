@@ -11,29 +11,32 @@ const __dirname = dirname(__filename)
 const router = express.Router()
 
 // Ensure uploads directory exists
-const uploadsDir = join(__dirname, '..', 'uploads')
+const uploadsDir = process.env.UPLOAD_DIR || join(__dirname, '..', 'uploads')
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true })
 }
 
 // Configure multer storage
+const extensions = new Map([
+  ['image/jpeg', 'jpg'], ['image/png', 'png'], ['image/webp', 'webp'], ['image/gif', 'gif']
+])
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     cb(null, uploadsDir)
   },
   filename: (req, file, cb) => {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9)
-    const ext = file.originalname.split('.').pop()
+    const ext = extensions.get(file.mimetype)
     cb(null, `${file.fieldname}-${uniqueSuffix}.${ext}`)
   }
 })
 
 // File filter
 const fileFilter = (req, file, cb) => {
-  if (file.mimetype.startsWith('image/')) {
+  if (extensions.has(file.mimetype)) {
     cb(null, true)
   } else {
-    cb(new Error('Only image files are allowed'), false)
+    cb(null, false)
   }
 }
 

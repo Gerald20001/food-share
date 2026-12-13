@@ -8,7 +8,7 @@
 
       <div class="modal-body">
         <div class="review-target">
-          <img :src="targetUser?.avatar || 'https://via.placeholder.com/50'" :alt="targetUser?.name" />
+          <img :src="targetUser?.avatar || '/avatar.svg'" :alt="targetUser?.name" />
           <div>
             <h3>{{ targetUser?.name }}</h3>
             <p>{{ targetUser?.role === 'organization' ? $t('review.organization') : $t('review.volunteer') }}</p>
@@ -46,7 +46,7 @@
           {{ $t('common.cancel') }}
         </button>
         <button class="btn btn-primary" @click="handleSubmit" :disabled="loading || !rating">
-          {{ loading ? $t('common.saving') : $t('review.submit') }}
+          {{ loading ? $t('createAnnouncement.saving') : $t('review.submit') }}
         </button>
       </div>
     </div>

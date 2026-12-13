@@ -41,7 +41,7 @@
               </div>
               <div class="booking-status">
                 <span class="status-badge" :class="`status-${booking.status}`">
-                  {{ booking.status }}
+                  {{ $t('dashboard.status.' + booking.status) }}
                 </span>
               </div>
             </div>
@@ -86,6 +86,7 @@
 </template>
 
 <script setup>
+import { apiOrigin } from '../services/api'
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -95,7 +96,7 @@ import { useToastStore } from '../stores/toast'
 import ReviewModal from '../components/common/ReviewModal.vue'
 
 const router = useRouter()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const authStore = useAuthStore()
 const bookingsStore = useBookingsStore()
 const toastStore = useToastStore()
@@ -128,13 +129,13 @@ const getAnnouncementDescription = (booking) => {
 
 const getAnnouncementImage = (booking) => {
   const imageUrl = booking.announcement?.image || booking.announcement?.image_url
-  if (!imageUrl) return 'https://via.placeholder.com/400x300'
+  if (!imageUrl) return '/food.svg'
   
   // If it's already a full URL, return it
   if (imageUrl.startsWith('http')) return imageUrl
   
   // Otherwise, construct the full URL
-  const baseUrl = import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:3000'
+  const baseUrl = apiOrigin
   return `${baseUrl}${imageUrl.startsWith('/') ? imageUrl : '/' + imageUrl}`
 }
 
@@ -149,7 +150,8 @@ const getAnnouncementExpiry = (booking) => {
 const formatDate = (dateString) => {
   if (!dateString) return 'N/A'
   const date = new Date(dateString)
-  return date.toLocaleDateString('en-US', {
+  return date.toLocaleDateString(locale.value, {
+    timeZone: 'UTC',
     year: 'numeric',
     month: 'long',
     day: 'numeric'
@@ -159,7 +161,7 @@ const formatDate = (dateString) => {
 const formatDateTime = (dateString) => {
   if (!dateString) return 'N/A'
   const date = new Date(dateString)
-  return date.toLocaleString('en-US', {
+  return date.toLocaleString(locale.value, {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
@@ -185,7 +187,7 @@ const cancelBooking = async (id) => {
 
 const openReviewModal = (booking) => {
   selectedBooking.value = booking
-  targetUser.value = booking.organization
+  targetUser.value = { ...booking.organization, role: 'organization' }
   reviewModalOpen.value = true
 }
 

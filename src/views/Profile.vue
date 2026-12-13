@@ -25,7 +25,7 @@
           <div class="profile-info">
             <div class="profile-avatar-wrapper">
               <img
-                :src="profileUser.avatar || 'https://via.placeholder.com/150'"
+                :src="profileUser.avatar || '/avatar.svg'"
                 :alt="profileUser.name"
                 class="profile-avatar"
               />
@@ -39,7 +39,7 @@
             </div>
             <div class="profile-details">
               <h1>{{ profileUser.name }}</h1>
-              <p class="profile-email">{{ profileUser.email }}</p>
+              <p v-if="profileUser.email" class="profile-email">{{ profileUser.email }}</p>
               <p class="profile-role">{{ profileUser.role }}</p>
               <p class="profile-joined">{{ $t('profile.joined') }} {{ formatDate(profileUser.joinedDate || profileUser.createdAt) }}</p>
             </div>
@@ -206,6 +206,7 @@
 </template>
 
 <script setup>
+import { apiOrigin } from '../services/api'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -250,7 +251,6 @@ const loadProfile = async () => {
     }
     
     if (!userId) {
-      console.error('No user ID available. Route params:', route.params, 'Auth user:', authStore.user)
       profileUser.value = null
       loading.value = false
       // Don't show error if user is just not logged in
@@ -259,26 +259,21 @@ const loadProfile = async () => {
       }
       return
     }
-    
-    console.log('Loading profile for user ID:', userId, 'Type:', typeof userId)
+
     const response = await usersAPI.getProfile(userId)
-    console.log('Profile response:', response)
-    
+
     // Backend returns data in response.data
     if (response && response.data && typeof response.data === 'object' && 'id' in response.data) {
       profileUser.value = response.data
-      console.log('Profile loaded:', profileUser.value)
-      
+
       // Load badges and stats after profile is loaded
       await loadBadgesAndStats(userId)
     } else {
-      console.error('Invalid response format:', response)
       profileUser.value = null
       toastStore.error('Failed to load profile')
     }
   } catch (error) {
     console.error('Error loading profile:', error)
-    console.error('Error response:', error.response)
     if (error.code === 'ERR_NETWORK' || error.message?.includes('Network Error')) {
       toastStore.error('Network error. Please check if the server is running.')
       profileUser.value = null
@@ -351,7 +346,7 @@ const loadReviews = async () => {
       date: review.created_at,
       reviewer: {
         name: review.reviewer_name,
-        avatar: review.reviewer_avatar ? (review.reviewer_avatar.startsWith('http') ? review.reviewer_avatar : `${import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:3000'}${review.reviewer_avatar}`) : 'https://via.placeholder.com/50',
+        avatar: review.reviewer_avatar ? (review.reviewer_avatar.startsWith('http') ? review.reviewer_avatar : `${apiOrigin}${review.reviewer_avatar}`) : '/avatar.svg',
         role: review.reviewer_role
       }
     }))

@@ -1,5 +1,7 @@
 import axios from 'axios'
 
+export const apiOrigin = (import.meta.env.VITE_API_URL || 'http://localhost:3000/api').replace(/\/api\/?$/, '')
+
 // Create axios instance
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3000/api',
@@ -37,17 +39,7 @@ api.interceptors.request.use(requestInterceptor, (error) => Promise.reject(error
 uploadApi.interceptors.request.use(requestInterceptor, (error) => Promise.reject(error))
 
 // Response interceptor for error handling
-const responseInterceptor = (response) => {
-  // Log response for debugging
-  if (import.meta.env.DEV) {
-    console.log('API Response:', response.config?.url, response.status, response.data)
-  }
-  return response
-}
 const errorInterceptor = (error) => {
-  // Log error for debugging
-  console.error('API Error:', error.config?.url, error.response?.status, error.response?.data)
-  
   // Don't redirect on 401 for auth endpoints - let the component handle it
   if (error.response?.status === 401) {
     const url = error.config?.url || ''
@@ -63,8 +55,8 @@ const errorInterceptor = (error) => {
   return Promise.reject(error)
 }
 
-api.interceptors.response.use(responseInterceptor, errorInterceptor)
-uploadApi.interceptors.response.use(responseInterceptor, errorInterceptor)
+api.interceptors.response.use(undefined, errorInterceptor)
+uploadApi.interceptors.response.use(undefined, errorInterceptor)
 
 // API endpoints
 export const authAPI = {
@@ -132,12 +124,12 @@ export const usersAPI = {
   updateProfile: (id, data) => api.put(`/users/${id}`, data),
   changePassword: (id, data) => api.post(`/users/${id}/change-password`, data),
   updateAvatar: (id, avatarUrl) => {
-    const baseUrl = import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:3000'
+    const baseUrl = apiOrigin
     const fullUrl = avatarUrl.startsWith('http') ? avatarUrl : `${baseUrl}${avatarUrl}`
     return api.put(`/users/${id}`, { avatar: fullUrl })
   },
   updateCover: (id, coverUrl) => {
-    const baseUrl = import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:3000'
+    const baseUrl = apiOrigin
     const fullUrl = coverUrl.startsWith('http') ? coverUrl : `${baseUrl}${coverUrl}`
     return api.put(`/users/${id}`, { coverImage: fullUrl })
   }

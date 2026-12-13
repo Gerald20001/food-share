@@ -25,15 +25,15 @@ router.get('/stats', async (req, res) => {
       pool.query(`
         SELECT 
           COUNT(*) as total,
-          COUNT(*) FILTER (WHERE status = 'active') as active,
+          COUNT(*) FILTER (WHERE status = 'active' AND expiry_date >= CURRENT_DATE) as active,
           COUNT(*) FILTER (WHERE status = 'completed') as completed
         FROM announcements
       `),
       
-      // Total completed reservations (meals saved)
+      // Total completed reservations
       pool.query(`
         SELECT 
-          COUNT(*) as total_completed,
+          COUNT(*) FILTER (WHERE status = 'completed') as total_completed,
           COUNT(*) FILTER (WHERE status = 'completed') as completed
         FROM reservations
       `),
@@ -44,7 +44,7 @@ router.get('/stats', async (req, res) => {
           DATE_TRUNC('month', created_at) as month,
           COUNT(*) as count
         FROM announcements
-        WHERE created_at >= NOW() - INTERVAL '7 months'
+        WHERE created_at >= DATE_TRUNC('month', NOW()) - INTERVAL '6 months'
         GROUP BY DATE_TRUNC('month', created_at)
         ORDER BY month ASC
       `)

@@ -80,13 +80,9 @@
                 {{ $t('announcement.edit') }}
               </router-link>
               <button @click="handleDelete" class="btn btn-outline">{{ $t('announcement.delete') }}</button>
-              <button
-                v-if="announcement.status === 'reserved'"
-                @click="handleConfirm"
-                class="btn btn-primary"
-              >
-                {{ $t('announcement.confirm') }}
-              </button>
+              <router-link v-if="announcement.status === 'reserved'" class="btn btn-primary" to="/dashboard">
+                {{ $t('dashboard.pendingRequests') }}
+              </router-link>
             </template>
           </div>
         </div>
@@ -102,12 +98,12 @@
       :is-open="reservationModalOpen"
       :announcement="announcement"
       @close="reservationModalOpen = false"
-      @success="handleReservationSuccess"
     />
   </div>
 </template>
 
 <script setup>
+import { apiOrigin } from '../services/api'
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -138,7 +134,7 @@ L.Marker.prototype.options.icon = DefaultIcon
 
 const route = useRoute()
 const router = useRouter()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const announcementsStore = useAnnouncementsStore()
 const authStore = useAuthStore()
 const toastStore = useToastStore()
@@ -157,9 +153,9 @@ const loadAnnouncement = async () => {
     const data = await announcementsStore.getAnnouncementById(route.params.id)
     if (data) {
       announcement.value = data
-      console.log('Loaded announcement:', data)
-      console.log('Organization:', data.organization)
-      console.log('Organization ID:', data.organization?.id)
+
+
+
       if (data.coordinates) {
         setTimeout(() => initMap(), 100)
       }
@@ -177,7 +173,8 @@ const loadAnnouncement = async () => {
 
 const formatDate = (dateString) => {
   const date = new Date(dateString)
-  return date.toLocaleDateString('en-US', {
+  return date.toLocaleDateString(locale.value, {
+    timeZone: 'UTC',
     year: 'numeric',
     month: 'long',
     day: 'numeric'
@@ -192,11 +189,6 @@ const openReservationModal = () => {
   reservationModalOpen.value = true
 }
 
-const handleReservationSuccess = async () => {
-  // Refresh announcement status if needed
-  await loadAnnouncement()
-}
-
 const handleImageError = (event) => {
   event.target.style.display = 'none'
   const placeholder = event.target.nextElementSibling
@@ -206,34 +198,26 @@ const handleImageError = (event) => {
 }
 
 const getOrganizationAvatar = (org) => {
-  if (!org) return 'https://via.placeholder.com/50'
+  if (!org) return '/avatar.svg'
   const avatar = org.avatar || org.avatar_url
-  if (!avatar) return 'https://via.placeholder.com/50'
-  return avatar.startsWith('http') ? avatar : `${import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:3000'}${avatar}`
+  if (!avatar) return '/avatar.svg'
+  return avatar.startsWith('http') ? avatar : `${apiOrigin}${avatar}`
 }
 
 const handleAvatarError = (event) => {
-  event.target.src = 'https://via.placeholder.com/50'
+  event.target.src = '/avatar.svg'
 }
 
 const handleDelete = async () => {
   if (confirm('Are you sure you want to delete this announcement?')) {
     try {
-      await announcementsStore.deleteAnnouncement(announcement.value.id)
+      const result = await announcementsStore.deleteAnnouncement(announcement.value.id)
+      if (!result.success) return toastStore.error(result.message)
       toastStore.success('Announcement deleted')
       router.push('/dashboard')
     } catch (error) {
       toastStore.error('Failed to delete announcement')
     }
-  }
-}
-
-const handleConfirm = async () => {
-  try {
-    await announcementsStore.confirmReservation(announcement.value.id)
-    toastStore.success('Reservation confirmed!')
-  } catch (error) {
-    toastStore.error('Failed to confirm reservation')
   }
 }
 
@@ -259,7 +243,7 @@ const initMap = () => {
 
   marker = L.marker([lat, lng])
     .addTo(map)
-    .bindPopup(announcement.value.title)
+    .bindPopup(Object.assign(document.createElement('strong'), { textContent: announcement.value.title }))
     .openPopup()
 }
 
@@ -489,8 +473,9 @@ onBeforeUnmount(() => {
     gap: 32px;
   }
 
+  .detail-image { min-height: 0; }
   .detail-image img {
-    height: 300px;
+    height: 260px;
   }
 
   .detail-header {

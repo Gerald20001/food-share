@@ -76,41 +76,17 @@ export const sendNotification = async (userId, notificationId, notification) => 
     const emailTypeEnabled = user[emailPreferenceField] !== false
     const pushTypeEnabled = user[pushPreferenceField] !== false
 
-    // Debug logging
-    console.log(`📧 Email notification check for user ${userId}:`, {
-      email: user.email,
-      email_enabled: user.email_enabled,
-      emailTypeEnabled: emailTypeEnabled,
-      preferenceField: preferenceField,
-      emailPreferenceField: emailPreferenceField,
-      notificationType: notificationType,
-      userPreferences: {
-        email_new_announcements: user.email_new_announcements,
-        email_reservation_updates: user.email_reservation_updates,
-        email_reviews: user.email_reviews
-      }
-    })
-
     // Send email if enabled
     if (user.email_enabled && emailTypeEnabled) {
-      console.log(`📧 Attempting to send email to ${user.email} for notification type: ${notificationType}`)
       const emailResult = await sendNotificationEmail(user, notification)
       emailSent = emailResult.success
       
-      if (emailResult.success) {
-        console.log(`✅ Email sent successfully to ${user.email}`)
-      } else {
-        console.log(`❌ Email failed to send to ${user.email}:`, emailResult.error || emailResult.message)
-      }
-
       if (notificationId) {
         await pool.query(
           'UPDATE notifications SET email_sent = $1 WHERE id = $2',
           [emailSent, notificationId]
         )
       }
-    } else {
-      console.log(`⚠️ Email not sent to ${user.email}: email_enabled=${user.email_enabled}, emailTypeEnabled=${emailTypeEnabled}, preferenceField=${preferenceField}`)
     }
 
     // Send push if enabled
@@ -167,14 +143,13 @@ export const notifyReservationUpdate = async (userId, reservation, status) => {
 // Notify organization when volunteer creates a reservation request
 export const notifyReservationRequested = async (organizationId, reservationData) => {
   try {
-    const { volunteerName, announcementTitle, reservationId, volunteerMessage } = reservationData
+    const { volunteerName, announcementTitle, volunteerMessage } = reservationData
     
     const title = 'New Reservation Request! 📋'
     const message = volunteerMessage 
       ? `${volunteerName} wants to reserve "${announcementTitle}". Message: "${volunteerMessage}"`
       : `${volunteerName} wants to reserve "${announcementTitle}"`
 
-    console.log(`📧 Creating notification for organization ${organizationId}:`, { title, message })
     
     const result = await createNotification(organizationId, {
       type: 'reservation_requested',
@@ -183,7 +158,6 @@ export const notifyReservationRequested = async (organizationId, reservationData
       link: `/dashboard`
     })
     
-    console.log(`📧 Notification result:`, result)
     return result
   } catch (error) {
     console.error('❌ Error in notifyReservationRequested:', error)

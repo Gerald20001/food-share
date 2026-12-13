@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { announcementsAPI } from '../services/api'
+import { announcementsAPI, apiOrigin } from '../services/api'
 
 export const useAnnouncementsStore = defineStore('announcements', () => {
   const announcements = ref([])
@@ -14,6 +14,7 @@ export const useAnnouncementsStore = defineStore('announcements', () => {
 
   const loadAnnouncements = async (params = {}) => {
     loading.value = true
+    announcements.value = []
     try {
       const queryParams = {
         ...params,
@@ -24,7 +25,7 @@ export const useAnnouncementsStore = defineStore('announcements', () => {
       
       // Exclude completed announcements from map view
       if (!params.includeCompleted) {
-        queryParams.status = 'active,reserved,confirmed'
+        queryParams.status = 'active'
       }
       
       const response = await announcementsAPI.getAll(queryParams)
@@ -39,7 +40,7 @@ export const useAnnouncementsStore = defineStore('announcements', () => {
         address: a.address,
         coordinates: a.latitude && a.longitude ? { lat: parseFloat(a.latitude), lng: parseFloat(a.longitude) } : null,
         expiryDate: a.expiry_date,
-        image: a.image_url ? (a.image_url.startsWith('http') ? a.image_url : `${import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:3000'}${a.image_url}`) : null,
+        image: a.image_url ? (a.image_url.startsWith('http') ? a.image_url : `${apiOrigin}${a.image_url}`) : '/food.svg',
         status: a.status,
         organization: {
           id: a.organization_id,
@@ -74,11 +75,11 @@ export const useAnnouncementsStore = defineStore('announcements', () => {
       
       // Backend returns image or image_url, coordinates or latitude/longitude
       const imageUrl = a.image || a.image_url
-      const image = imageUrl ? (imageUrl.startsWith('http') ? imageUrl : `${import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:3000'}${imageUrl.startsWith('/') ? imageUrl : '/' + imageUrl}`) : null
+      const image = imageUrl ? (imageUrl.startsWith('http') ? imageUrl : `${apiOrigin}${imageUrl.startsWith('/') ? imageUrl : '/' + imageUrl}`) : null
       
       // Handle coordinates - can be object or separate lat/lng
       let coordinates = null
-      if (a.coordinates && a.coordinates.lat && a.coordinates.lng) {
+      if (a.coordinates && a.coordinates.lat != null && a.coordinates.lng != null) {
         coordinates = { lat: parseFloat(a.coordinates.lat), lng: parseFloat(a.coordinates.lng) }
       } else if (a.latitude && a.longitude) {
         coordinates = { lat: parseFloat(a.latitude), lng: parseFloat(a.longitude) }
@@ -89,6 +90,10 @@ export const useAnnouncementsStore = defineStore('announcements', () => {
         id: a.id,
         title: a.title,
         description: a.description,
+        titleEn: a.titleEn,
+        titleUk: a.titleUk,
+        descriptionEn: a.descriptionEn,
+        descriptionUk: a.descriptionUk,
         category: a.category,
         address: a.address,
         coordinates: coordinates,
@@ -129,8 +134,8 @@ export const useAnnouncementsStore = defineStore('announcements', () => {
         descriptionUk: announcementData.descriptionUk || null,
         category: announcementData.category,
         address: announcementData.address,
-        latitude: announcementData.coordinates?.lat || null,
-        longitude: announcementData.coordinates?.lng || null,
+        latitude: announcementData.coordinates?.lat ?? null,
+        longitude: announcementData.coordinates?.lng ?? null,
         expiryDate: announcementData.expiryDate,
         imageUrl: imageUrl
       })
@@ -169,11 +174,10 @@ export const useAnnouncementsStore = defineStore('announcements', () => {
         descriptionUk: updates.descriptionUk || null,
         category: updates.category,
         address: updates.address,
-        latitude: updates.coordinates?.lat || null,
-        longitude: updates.coordinates?.lng || null,
+        latitude: updates.coordinates?.lat ?? null,
+        longitude: updates.coordinates?.lng ?? null,
         expiryDate: updates.expiryDate,
-        imageUrl: imageUrl,
-        status: updates.status
+        imageUrl: imageUrl
       })
       
       await loadAnnouncements()

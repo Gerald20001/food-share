@@ -10,9 +10,9 @@
   --bg-secondary: #f8f9fa;
   --bg-tertiary: #e9ecef;
   --text-primary: #212529;
-  --text-secondary: #6c757d;
+  --text-secondary: #556561;
   --text-tertiary: #adb5bd;
-  --accent-primary: #28a745;
+  --accent-primary: #126143;
   --accent-secondary: #20c997;
   --accent-hover: #218838;
   --border-color: #dee2e6;
@@ -20,7 +20,7 @@
   --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
   --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.15);
   --shadow-xl: 0 20px 40px rgba(0, 0, 0, 0.2);
-  --gradient-primary: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+  --gradient-primary: #126143;
   --gradient-hero: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
 }
 
@@ -39,7 +39,7 @@
   --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.3);
   --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.4);
   --shadow-xl: 0 20px 40px rgba(0, 0, 0, 0.5);
-  --gradient-primary: linear-gradient(135deg, #34ce57 0%, #2dd4bf 100%);
+  --gradient-primary: #126143;
   --gradient-hero: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
 }
 
@@ -217,3 +217,12 @@ body {
 }
 
 
+
+:focus-visible { outline: 3px solid #d89515; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+.guide { max-width: 760px; padding: 64px 22px; }
+.guide p { color: var(--text-secondary); margin: 18px 0 32px; font-size: 1.15rem; line-height: 1.65; }
+.guide a { margin: 0 12px 12px 0; }

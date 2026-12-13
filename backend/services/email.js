@@ -12,9 +12,6 @@ const smtpConfig = {
     user: process.env.SMTP_USER,
     pass: process.env.SMTP_PASS
   },
-  tls: {
-    rejectUnauthorized: false
-  },
   connectionTimeout: 10000, // 10 seconds
   greetingTimeout: 10000,
   socketTimeout: 10000
@@ -44,7 +41,6 @@ if (process.env.SMTP_USER && process.env.SMTP_PASS) {
 
 export const sendEmail = async (to, subject, html, text = '') => {
   if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
-    console.log('📧 Email not sent (SMTP not configured):', subject, 'to', to)
     return { success: false, message: 'Email service not configured' }
   }
 
@@ -79,6 +75,10 @@ export const sendEmail = async (to, subject, html, text = '') => {
   }
 }
 
+const escapeHtml = value => String(value)
+  .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+  .replaceAll('"', '&quot;').replaceAll("'", '&#39;')
+
 export const sendNotificationEmail = async (user, notification) => {
   const { title, message, link } = notification
   
@@ -112,9 +112,9 @@ export const sendNotificationEmail = async (user, notification) => {
           <h1>🍽️ Food Share</h1>
         </div>
         <div class="content">
-          <h2>${title}</h2>
-          <p>${message}</p>
-          ${link ? `<a href="${fullLink}" class="button" style="color: white;">View Details</a>` : ''}
+          <h2>${escapeHtml(title)}</h2>
+          <p>${escapeHtml(message)}</p>
+          ${link ? `<a href="${escapeHtml(fullLink)}" class="button" style="color: white;">View Details</a>` : ''}
         </div>
         <div class="footer">
           <p>You're receiving this email because you're registered on Food Share platform.</p>
