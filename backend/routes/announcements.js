@@ -1,3 +1,4 @@
+import { validWeight } from '../../shared/pickup.js'
 import express from 'express'
 import { body, validationResult, query } from 'express-validator'
 import pool from '../config/database.js'
@@ -25,7 +26,7 @@ router.get('/', [
             a.latitude,
             a.longitude,
             a.expiry_date::text AS expiry_date,
-            a.image_url,
+            a.weight_kg, a.image_url,
             a.status,
             a.created_at,
             u.name as organization_name,
@@ -99,6 +100,7 @@ router.get('/', [
       latitude: row.latitude,
       longitude: row.longitude,
       expiry_date: row.expiry_date,
+      weight_kg: row.weight_kg == null ? null : Number(row.weight_kg),
       image_url: row.image_url,
       status: row.status,
       created_at: row.created_at,
@@ -133,7 +135,7 @@ router.get('/:id', [
         a.latitude,
         a.longitude,
         a.expiry_date::text AS expiry_date,
-        a.image_url,
+        a.weight_kg, a.image_url,
         a.status,
         a.created_at,
         u.name as organization_name,
@@ -164,6 +166,7 @@ router.get('/:id', [
         lng: parseFloat(row.longitude)
       } : null,
       expiryDate: row.expiry_date,
+      weightKg: row.weight_kg == null ? null : Number(row.weight_kg),
       image_url: row.image_url,
       image: row.image_url,
       status: row.status,
@@ -208,13 +211,18 @@ router.post('/', authenticate, requireRole(['organization']), [
       latitude,
       longitude,
       expiryDate,
-      imageUrl
+      imageUrl,
+      weightKg
     } = req.body
+
+    if (!validWeight(weightKg)) {
+      return res.status(400).json({ message: 'Weight must be 0.001–999999.999 kg in whole grams' })
+    }
 
     const result = await pool.query(
       `INSERT INTO announcements 
-        (organization_id, title_en, title_uk, description_en, description_uk, category, address, latitude, longitude, expiry_date, image_url)
-       SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
+        (organization_id, title_en, title_uk, description_en, description_uk, category, address, latitude, longitude, expiry_date, image_url, weight_kg)
+       SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
        WHERE $10::date >= CURRENT_DATE
        RETURNING *`,
       [
@@ -228,7 +236,8 @@ router.post('/', authenticate, requireRole(['organization']), [
         latitude ?? null,
         longitude ?? null,
         expiryDate,
-        imageUrl || null
+        imageUrl || null,
+        weightKg ?? null
       ]
     )
 
@@ -277,8 +286,13 @@ router.put('/:id', authenticate, requireRole(['organization']), async (req, res)
       latitude,
       longitude,
       expiryDate,
-      imageUrl
+      imageUrl,
+      weightKg
     } = req.body
+
+    if (!validWeight(weightKg)) {
+      return res.status(400).json({ message: 'Weight must be 0.001–999999.999 kg in whole grams' })
+    }
 
     if ('status' in req.body) {
       return res.status(400).json({ message: 'Use the reservation workflow to change status' })
@@ -310,6 +324,7 @@ router.put('/:id', authenticate, requireRole(['organization']), async (req, res)
            longitude = COALESCE($8, longitude),
            expiry_date = COALESCE($9, expiry_date),
            image_url = COALESCE($10, image_url),
+           weight_kg = CASE WHEN $12 THEN $13::numeric ELSE weight_kg END,
            updated_at = CURRENT_TIMESTAMP
        WHERE id = $11
        RETURNING *`,
@@ -324,7 +339,9 @@ router.put('/:id', authenticate, requireRole(['organization']), async (req, res)
         longitude,
         expiryDate,
         imageUrl,
-        id
+        id,
+        weightKg !== undefined,
+        weightKg ?? null
       ]
     )
 

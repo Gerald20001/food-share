@@ -4,7 +4,7 @@
 
 ## Invite a pair
 
-Ask one organization representative and one volunteer to try a simulated pickup at the same computer. Explain that the address is a sample, the test involves no travel or food transfer, and participation is optional. Ask permission before taking notes. Use the [local demo](../README.md#try-a-pickup).
+Ask one organization representative and one volunteer to try a simulated pickup at the same computer. Explain that the address is a sample, the test involves no travel or food transfer, and participation is optional. Ask permission before taking notes. Use the [browser demo](https://food-share-kyiv.cappedmanatee4.chatgpt.site/) in one tab or the [local demo](../README.md#try-a-pickup) for a database-backed rehearsal.
 
 > Вітаю! Я розробляю Food Share — відкритий застосунок для координації передачі надлишків їжі. Шукаю організацію та волонтера, які готові приділити 15 хвилин тестуванню. Спробуємо навчальний приклад із хлібом і перевіримо, чи зрозуміло, хто має забрати замовлення. Реальних адрес, поїздок і передачі їжі не буде. Чи було б вам цікаво долучитися?
 
@@ -14,7 +14,8 @@ Ask one organization representative and one volunteer to try a simulated pickup 
 2. Ask the volunteer to find the bread offer and request it. Ask how they know whether the request has been approved.
 3. Switch to **Organization**. Ask the representative to find the request, identify the batch, approve it and record the simulated collection.
 4. Ask the volunteer to check **My Bookings**. Ask each person which information they would need before a real pickup.
-5. Restart the demo and try a rejection. Check that the offer becomes available again.
+5. Open the activity summary. Ask what the 3.6 kg represents and whether it was independently weighed.
+6. Restart the demo and try a rejection. Check that the offer becomes available again.
 
 ## Record what actually happened
 

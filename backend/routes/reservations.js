@@ -1,3 +1,4 @@
+import { transitions } from '../../shared/pickup.js'
 import express from 'express'
 import { body, validationResult } from 'express-validator'
 import pool from '../config/database.js'
@@ -163,19 +164,20 @@ router.post('/', authenticate, requireRole(['volunteer']), [
   }
 })
 
-function transition(from, to, listingStatus) {
+function transition({ from, to, listingStatus }) {
   return async (req, res, next) => {
     const cancelling = to === 'cancelled'
     try {
       const { rows } = await pool.query(
         `WITH current_booking AS (
            SELECT r.id, r.status, r.volunteer_id, a.id AS announcement_id,
-                  a.organization_id, a.status AS listing_status, a.expiry_date
+                  a.organization_id, a.status AS listing_status, a.expiry_date, a.weight_kg
            FROM reservations r JOIN announcements a ON a.id = r.announcement_id
            WHERE r.id = $1 FOR UPDATE OF a, r
          ), changed AS (
            UPDATE reservations r SET status = $4,
              approved_at = CASE WHEN $4 = 'approved' THEN NOW() ELSE r.approved_at END,
+             collected_weight_kg = CASE WHEN $4 = 'completed' THEN b.weight_kg ELSE r.collected_weight_kg END,
              completed_at = CASE WHEN $4 = 'completed' THEN NOW() ELSE r.completed_at END
            FROM current_booking b
            WHERE r.id = b.id AND b.status = $3 AND b.listing_status = $5
@@ -214,9 +216,9 @@ router.param('id', (req, res, next, id) => {
 })
 
 const organization = [authenticate, requireRole(['organization'])]
-router.post('/:id/approve', organization, transition('pending', 'approved', 'confirmed'))
-router.post('/:id/reject', organization, transition('pending', 'rejected', 'active'))
-router.post('/:id/complete', organization, transition('approved', 'completed', 'completed'))
-router.delete('/:id', authenticate, requireRole(['volunteer']), transition('pending', 'cancelled', 'active'))
+router.post('/:id/approve', organization, transition(transitions.approve))
+router.post('/:id/reject', organization, transition(transitions.reject))
+router.post('/:id/complete', organization, transition(transitions.complete))
+router.delete('/:id', authenticate, requireRole(['volunteer']), transition(transitions.cancel))
 
 export default router

@@ -5,10 +5,14 @@
         <h1>{{ $t('home.heroTitle') }}</h1>
         <p>{{ $t('home.heroSubtitle') }}</p>
         <div class="actions">
-          <router-link to="/map" class="btn btn-primary">{{ $t('home.findFood') }}</router-link>
+          <router-link v-if="showcase && auth.isVolunteer && featured" :to="'/announcement/' + featured.id" class="btn btn-primary">
+            {{ $t('showcase.try') }}
+          </router-link>
+          <router-link v-else to="/map" class="btn btn-primary">{{ $t('home.findFood') }}</router-link>
           <router-link v-if="auth.isOrganization" to="/announcement/create" class="btn btn-secondary">
             {{ $t('dashboard.createNew') }}
           </router-link>
+          <router-link v-else-if="showcase && featured" to="/map" class="btn btn-secondary">{{ $t('nav.map') }}</router-link>
           <router-link v-else-if="auth.isVolunteer" to="/bookings" class="btn btn-secondary">{{ $t('nav.bookings') }}</router-link>
           <router-link v-else-if="demo" to="/blog" class="btn btn-secondary">{{ $t('nav.blog') }}</router-link>
           <button v-else class="btn btn-secondary" @click="register = true">{{ $t('nav.signup') }}</button>
@@ -35,13 +39,17 @@
       </ol>
     </section>
 
-    <section v-if="stats" class="activity" :class="{ compact: stats.chartData.length < 2 }">
+    <section v-if="stats" id="activity" ref="activity" class="activity" :class="{ compact: stats.chartData.length < 2 }">
       <div>
-        <h2>{{ $t('home.statsTitle') }}</h2>
+        <h2>{{ $t(showcase ? 'showcase.activity' : 'home.statsTitle') }}</h2>
         <dl>
           <div><dt>{{ $t('map.availableFood') }}</dt><dd>{{ stats.announcements.active }}</dd></div>
           <div><dt>{{ $t('home.statsOrgs') }}</dt><dd>{{ stats.users.organizations }}</dd></div>
           <div><dt>{{ $t('home.statsPickups') }}</dt><dd>{{ stats.reservations.completed }}</dd></div>
+          <div v-if="stats.reservations.recordedKg != null">
+            <dt>{{ $t('home.recordedWeight') }}</dt>
+            <dd>{{ stats.reservations.recordedKg.toLocaleString($i18n.locale) }} {{ $t('home.kg') }}</dd>
+          </div>
         </dl>
       </div>
       <div v-if="stats.chartData.length >= 2">
@@ -71,7 +79,9 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted } from 'vue'
+import { showcase } from '../demo'
+import { useRoute } from 'vue-router'
+import { computed, ref, onMounted, nextTick } from 'vue'
 import AuthModal from '../components/common/AuthModal.vue'
 import MissionGlobe from '../components/common/MissionGlobe.vue'
 import StatsChart from '../components/common/StatsChart.vue'
@@ -79,6 +89,8 @@ import { publicAPI } from '../services/api'
 import { useAuthStore } from '../stores/auth'
 import { useAnnouncementsStore } from '../stores/announcements'
 
+const route = useRoute()
+const activity = ref(null)
 const auth = useAuthStore()
 const listings = useAnnouncementsStore()
 const demo = import.meta.env.DEV && !!import.meta.env.VITE_DEMO_PASSWORD
@@ -91,6 +103,10 @@ onMounted(async () => {
   listings.loadAnnouncements()
   try {
     stats.value = (await publicAPI.getStats()).data
+    if (route.hash === '#activity') {
+      await nextTick()
+      activity.value?.scrollIntoView()
+    }
   } catch {
     statsError.value = true
   }
@@ -106,6 +122,7 @@ section + section { border-top: 1px solid var(--border-color); }
   align-items: center;
   gap: clamp(24px, 6vw, 88px);
 }
+.activity { scroll-margin-top: 80px; }
 .activity.compact { display: block; }
 .welcome { padding: clamp(36px, 6vw, 84px) 0; }
 h1 { font-size: clamp(2.6rem, 5.2vw, 4.6rem); letter-spacing: -.05em; line-height: 1.02; text-wrap: balance; }
@@ -131,7 +148,7 @@ li::before {
   text-align: center; width: 38px; line-height: 38px; border-radius: 50%; font-weight: 700;
 }
 dl div { padding: 12px 0; border-bottom: 1px solid var(--border-color); }
-dd { font-size: 1.6rem; font-weight: 700; }
+dd { white-space: nowrap; font-size: 1.6rem; font-weight: 700; }
 .mission { display: flex; justify-content: space-evenly; flex-wrap: wrap; }
 .mission p { max-width: 54ch; margin-bottom: 20px; }
 details { border-top: 1px solid var(--border-color); padding: 20px 0; }

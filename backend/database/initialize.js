@@ -6,7 +6,8 @@ const scripts = [
   'add_reviews_table.sql',
   'add_notifications_and_admin.sql',
   'add_badges_and_ratings.sql',
-  'add_more_badges.sql'
+  'add_more_badges.sql',
+  'add_weight.sql'
 ]
 
 export async function initializeDatabase(pool) {

@@ -26,11 +26,11 @@ try {
   await sandbox.pool.query(`
     INSERT INTO announcements
       (organization_id, title_en, title_uk, description_en, description_uk, category,
-       address, latitude, longitude, expiry_date, image_url)
+       address, latitude, longitude, expiry_date, image_url, weight_kg)
     SELECT id, 'Six loaves of sourdough', 'Шість буханців хліба на заквасці',
       'Sample pickup only. Request the whole batch, then switch to the organization to approve it.',
       'Навчальний приклад. Забронюйте всю партію, потім перейдіть до ролі організації та схваліть запит.',
-      'bakery', 'Demo Bakery · Київ', 50.4501, 30.5234, CURRENT_DATE + 2, '/bread.svg'
+      'bakery', 'Demo Bakery · Київ', 50.4501, 30.5234, CURRENT_DATE + 2, '/bread.svg', 3.6
     FROM users WHERE role = 'organization'
   `)
 

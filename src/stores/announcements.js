@@ -40,6 +40,7 @@ export const useAnnouncementsStore = defineStore('announcements', () => {
         address: a.address,
         coordinates: a.latitude && a.longitude ? { lat: parseFloat(a.latitude), lng: parseFloat(a.longitude) } : null,
         expiryDate: a.expiry_date,
+        weightKg: a.weight_kg,
         image: a.image_url ? (a.image_url.startsWith('http') ? a.image_url : `${apiOrigin}${a.image_url}`) : '/food.svg',
         status: a.status,
         organization: {
@@ -98,6 +99,7 @@ export const useAnnouncementsStore = defineStore('announcements', () => {
         address: a.address,
         coordinates: coordinates,
         expiryDate: a.expiry_date || a.expiryDate,
+        weightKg: a.weightKg,
         image: image,
         status: a.status,
         organization: a.organization || {
@@ -137,6 +139,7 @@ export const useAnnouncementsStore = defineStore('announcements', () => {
         latitude: announcementData.coordinates?.lat ?? null,
         longitude: announcementData.coordinates?.lng ?? null,
         expiryDate: announcementData.expiryDate,
+        weightKg: announcementData.weightKg === '' ? null : announcementData.weightKg,
         imageUrl: imageUrl
       })
       
@@ -177,6 +180,7 @@ export const useAnnouncementsStore = defineStore('announcements', () => {
         latitude: updates.coordinates?.lat ?? null,
         longitude: updates.coordinates?.lng ?? null,
         expiryDate: updates.expiryDate,
+        weightKg: updates.weightKg === '' ? null : updates.weightKg,
         imageUrl: imageUrl
       })
       

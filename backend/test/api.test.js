@@ -140,3 +140,27 @@ test('bilingual pickup, notifications, completion totals and participant reviews
   await request('/reviews', { token: volunteer.token, body: review })
   await request('/reviews', { token: volunteer.token, body: review, status: 400 })
 })
+
+test('only completed pickups with a declared weight contribute a fixed amount', async () => {
+  const weight = async () => (await request('/public/stats')).reservations.recordedKg
+  assert.equal(await weight(), null)
+  for (const weightKg of [-1, 0, 1.1234, 1000000, 'NaN', [3]]) {
+    await publish({ weightKg }, org.token, 400)
+  }
+  const { id } = await publish({ weightKg: 3.6 })
+  const update = (body, status = 200) => request('/announcements/' + id, {
+    method: 'PUT', token: org.token, body, status
+  })
+  await update({ weightKg: 0 }, 400)
+  await update({ weightKg: null })
+  assert.equal((await request('/announcements/' + id)).weightKg, null)
+  await update({ weightKg: 3.625 })
+  await update({ titleEn: 'Loaves' })
+  assert.equal((await request('/announcements/' + id)).weightKg, 3.625)
+  const booking = await reserve(id)
+  await change(booking.id, 'approve')
+  assert.equal(await weight(), null)
+  await change(booking.id, 'complete')
+  await update({ weightKg: 42 })
+  assert.equal(await weight(), 3.625)
+})

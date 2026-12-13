@@ -1,10 +1,12 @@
+import { showcase } from '../demo'
 import axios from 'axios'
 
-export const apiOrigin = (import.meta.env.VITE_API_URL || 'http://localhost:3000/api').replace(/\/api\/?$/, '')
+const baseURL = showcase ? '/api' : import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
+export const apiOrigin = baseURL.replace(/\/api\/?$/, '')
 
 // Create axios instance
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3000/api',
+  baseURL,
   headers: {
     'Content-Type': 'application/json'
   }
@@ -12,12 +14,20 @@ const api = axios.create({
 
 // Create separate instance for file uploads (without Content-Type header)
 const uploadApi = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
+  baseURL
 })
+
+if (showcase) {
+  api.defaults.adapter = uploadApi.defaults.adapter = async config => {
+    const body = typeof config.data === 'string' ? JSON.parse(config.data) : config.data
+    const data = showcase.request(config.method, config.url, body, config.params)
+    return { data, config, status: 200, statusText: 'OK', headers: {} }
+  }
+}
 
 // Request interceptor to add auth token and language
 const requestInterceptor = (config) => {
-  const token = localStorage.getItem('token')
+  const token = !showcase && localStorage.getItem('token')
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }

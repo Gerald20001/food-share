@@ -64,7 +64,7 @@
               <p>✓ {{ $t('bookings.approvedInfo') }}</p>
             </div>
             <button
-              v-if="booking.status === 'completed'"
+              v-if="booking.status === 'completed' && !booking.reviewed"
               @click="openReviewModal(booking)"
               class="btn btn-outline"
             >

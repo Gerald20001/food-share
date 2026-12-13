@@ -24,7 +24,9 @@
           <div class="detail-header">
             <div>
               <h1>{{ announcement.title }}</h1>
-              <p class="detail-category">{{ $t(`map.${announcement.category}`) || announcement.category }}</p>
+              <p class="detail-category">{{ $t(`map.${announcement.category}`) || announcement.category }}
+                <span v-if="announcement.weightKg"> · {{ announcement.weightKg.toLocaleString(locale) }} {{ $t('home.kg') }}</span>
+              </p>
             </div>
             <div class="status-badge" :class="`status-${announcement.status}`">
               {{ $t(`dashboard.status.${announcement.status}`) || announcement.status }}
@@ -52,7 +54,8 @@
 
           <div class="detail-section" v-if="announcement.organization && announcement.organization.id">
             <h3>{{ $t('announcement.organization') }}</h3>
-            <router-link
+            <span v-if="showcase">{{ announcement.organization.name }}</span>
+            <router-link v-else
               :to="`/profile/${announcement.organization.id}`"
               class="organization-link"
             >
@@ -103,6 +106,7 @@
 </template>
 
 <script setup>
+import { showcase } from '../demo'
 import { apiOrigin } from '../services/api'
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -236,7 +240,7 @@ const initMap = () => {
     zoomControl: true
   })
 
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     maxZoom: 19
   }).addTo(map)

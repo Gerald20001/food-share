@@ -1,13 +1,14 @@
+import { showcase } from '../demo'
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { authAPI } from '../services/api'
 
 export const useAuthStore = defineStore('auth', () => {
-  const user = ref(null)
+  const user = ref(showcase?.user ?? null)
   const token = ref(localStorage.getItem('token') || null)
   const loading = ref(false)
 
-  const isAuthenticated = computed(() => !!token.value)
+  const isAuthenticated = computed(() => showcase ? !!user.value : !!token.value)
   const isOrganization = computed(() => user.value?.role === 'organization')
   const isVolunteer = computed(() => user.value?.role === 'volunteer')
 

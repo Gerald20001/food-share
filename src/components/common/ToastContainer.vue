@@ -1,5 +1,5 @@
 <template>
-  <div class="toast-container">
+  <div class="toast-container" role="status">
     <TransitionGroup name="toast" tag="div">
       <div
         v-for="toast in toastStore.toasts"
@@ -33,7 +33,8 @@ const getIcon = (type) => {
 <style scoped>
 .toast-container {
   position: fixed;
-  top: 80px;
+  bottom: 20px;
+  pointer-events: none;
   right: 20px;
   z-index: 10000;
   display: flex;
@@ -67,6 +68,7 @@ const getIcon = (type) => {
 }
 
 .toast-close {
+  pointer-events: auto;
   background: none;
   border: none;
   font-size: 1.5rem;

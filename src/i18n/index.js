@@ -21,7 +21,19 @@ const messages = {
       instructions: 'Try the volunteer role first, then approve the request as the organization.',
       volunteer: 'Volunteer', organization: 'Organization'
     },
+    showcase: {
+      title: 'Interactive demo · Sample data only', try: 'Try a pickup', reset: 'Reset',
+      start: 'Request a sample pickup as a volunteer. No sign-up needed.',
+      publish: 'Post an offer or switch to Volunteer to request a pickup.',
+      switch: 'Switch to Organization to handle the request.',
+      pending: 'Approve the request in the dashboard or reject it to reopen the offer.',
+      approved: 'Mark the pickup as completed to record the handoff.',
+      completed: 'Pickup complete. Try a review or reset the demo.',
+      totals: 'View totals', activity: 'Sample activity in this tab',
+      guide: 'This demo runs in your tab. Use fictional details only. The sample location is for map testing. There is no real pickup.'
+    },
     home: {
+      kg: 'kg', recordedWeight: 'Declared weight of completed pickups',
       heroTitle: 'Share surplus food locally',
       heroSubtitle: 'Offer food from your bakery, café or shop. Local volunteers can request a pickup and collect it once you confirm.',
       findFood: 'Find food nearby',
@@ -236,6 +248,7 @@ const messages = {
       descriptionLabel: 'Description',
       categoryLabel: 'Category',
       selectCategory: 'Select category',
+      weightLabel: 'Total weight in kg (optional)',
       expiryDateLabel: 'Expiry Date',
       addressLabel: 'Address',
       addressPlaceholder: 'Enter full address',
@@ -311,7 +324,19 @@ const messages = {
       instructions: 'Спершу подайте запит як волонтер, потім схваліть його від імені організації.',
       volunteer: 'Волонтер', organization: 'Організація'
     },
+    showcase: {
+      title: 'Інтерактивне демо · Тестові дані', try: 'Спробувати бронювання', reset: 'Скинути',
+      start: 'Подайте запит як волонтер. Реєстрація не потрібна.',
+      publish: 'Створіть оголошення або оберіть роль волонтера, щоб подати запит.',
+      switch: 'Оберіть роль організації, щоб розглянути запит.',
+      pending: 'Схваліть запит у панелі або відхиліть його, щоб звільнити оголошення.',
+      approved: 'Позначте передачу як завершену, щоб зафіксувати видачу.',
+      completed: 'Передачу завершено. Залиште відгук або скиньте демо.',
+      totals: 'Переглянути підсумки', activity: 'Тестові дані цієї вкладки',
+      guide: 'Демо працює в цій вкладці. Використовуйте лише вигадані дані. Адреса потрібна для перевірки карти. Їхати нікуди не потрібно.'
+    },
     home: {
+      kg: 'кг', recordedWeight: 'Заявлена вага завершених передач',
       heroTitle: 'Діліться їжею поруч',
       heroSubtitle: 'Опублікуйте пропозицію від пекарні, кафе чи магазину. Волонтери побачать її на карті й зможуть забрати їжу після підтвердження.',
       findFood: 'Знайти їжу поруч',
@@ -514,6 +539,7 @@ const messages = {
       descriptionLabel: 'Опис',
       categoryLabel: 'Категорія',
       selectCategory: 'Виберіть категорію',
+      weightLabel: 'Загальна вага у кг (необов’язково)',
       expiryDateLabel: 'Термін придатності',
       addressLabel: 'Адреса',
       addressPlaceholder: 'Введіть повну адресу',

@@ -157,6 +157,7 @@
               </button>
               <button
                 v-if="reservation.status === 'completed'"
+                v-show="!reservation.reviewed"
                 @click="openReviewModal(reservation)"
                 class="btn btn-outline"
               >
@@ -222,6 +223,7 @@
 
             <div class="reservation-actions">
               <button
+                v-show="!reservation.reviewed"
                 @click="openReviewModal(reservation)"
                 class="btn btn-primary"
               >
@@ -260,6 +262,7 @@
               </div>
               <p class="card-description">{{ announcement.description }}</p>
               <div class="card-meta">
+                <span v-if="announcement.weightKg">{{ announcement.weightKg.toLocaleString(locale) }} {{ $t('home.kg') }}</span>
                 <span>📍 {{ announcement.address }}</span>
                 <span>⏰ {{ formatDate(announcement.expiryDate) }}</span>
               </div>

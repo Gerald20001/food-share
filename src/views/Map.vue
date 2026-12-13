@@ -37,7 +37,7 @@
         <button @click="clearFilters" class="btn btn-secondary">{{ $t('map.clearFilters') }}</button>
         
         <div class="location-controls">
-          <button @click="getCurrentLocation" class="btn btn-primary">
+          <button v-if="!showcase" @click="getCurrentLocation" class="btn btn-primary">
             📍 {{ $t('map.getMyLocation') || 'Get My Location' }}
           </button>
           <button 
@@ -86,6 +86,8 @@
 </template>
 
 <script setup>
+import { useRouter } from 'vue-router'
+import { showcase } from '../demo'
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAnnouncementsStore } from '../stores/announcements'
@@ -128,6 +130,7 @@ const filters = ref({
 
 const selectedAnnouncement = ref(null)
 let routingControl = null
+const router = useRouter()
 let userLocation = ref(null)
 let userMarker = null
 const showRoute = ref(false)
@@ -323,7 +326,7 @@ const initMap = () => {
   })
 
   // Add OpenStreetMap tile layer
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     maxZoom: 19
   }).addTo(map)
@@ -378,7 +381,7 @@ const updateMapMarkers = () => {
         address.textContent = announcement.address
         const link = document.createElement('a')
         link.className = 'popup-link'
-        link.href = '/announcement/' + announcement.id
+        link.href = router.resolve('/announcement/' + announcement.id).href
         link.textContent = t('common.view')
         popup.append(title, address, link)
         return popup

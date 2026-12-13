@@ -1,4 +1,5 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { showcase } from '../demo'
+import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { useToastStore } from '../stores/toast'
 
@@ -76,13 +77,18 @@ const routes = [
 ]
 
 const router = createRouter({
-  history: createWebHistory(),
+  history: showcase ? createWebHashHistory() : createWebHistory(),
+  scrollBehavior: to => to.hash === '#activity' ? false : { top: 0 },
   routes
 })
 
 router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
   const toastStore = useToastStore()
+
+  if (showcase && ['Admin', 'Profile', 'Notifications'].includes(to.name)) {
+    return next({ name: 'Home' })
+  }
 
   // Initialize auth if token exists
   if (localStorage.getItem('token') && !authStore.user) {

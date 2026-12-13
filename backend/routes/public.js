@@ -34,6 +34,7 @@ router.get('/stats', async (req, res) => {
       pool.query(`
         SELECT 
           COUNT(*) FILTER (WHERE status = 'completed') as total_completed,
+          SUM(collected_weight_kg) FILTER (WHERE status = 'completed') AS recorded_kg,
           COUNT(*) FILTER (WHERE status = 'completed') as completed
         FROM reservations
       `),
@@ -69,6 +70,8 @@ router.get('/stats', async (req, res) => {
         completed: parseInt(announcementsStats.rows[0].completed)
       },
       reservations: {
+        recordedKg: reservationsStats.rows[0].recorded_kg == null
+          ? null : Number(reservationsStats.rows[0].recorded_kg),
         total_completed: parseInt(reservationsStats.rows[0].total_completed),
         completed: parseInt(reservationsStats.rows[0].completed)
       },

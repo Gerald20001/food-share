@@ -5,11 +5,13 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:showcase": "vite build --mode showcase --outDir dist-showcase",
+    "test:showcase": "node --test tests/showcase.test.js",
     "preview": "vite preview",
     "start": "npx serve -s dist -l 3000",
     "demo": "node scripts/demo.js",
     "test": "npm test --prefix backend",
-    "check": "npm run build && npm test"
+    "check": "npm run build && npm run build:showcase && npm run test:showcase && npm test"
   },
   "dependencies": {
     "axios": "^1.22.0",

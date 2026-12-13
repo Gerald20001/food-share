@@ -53,6 +53,11 @@
           </div>
 
           <div class="form-group">
+            <label for="weight-kg">{{ $t('createAnnouncement.weightLabel') }}</label>
+            <input id="weight-kg" v-model.number="form.weightKg" type="number" inputmode="decimal"
+              class="input" min="0.001" max="999999.999" step="0.001" placeholder="3.6" />
+          </div>
+          <div class="form-group">
             <label>{{ $t('createAnnouncement.addressLabel') }} *</label>
             <input
               v-model="form.address"
@@ -64,7 +69,7 @@
             />
           </div>
 
-          <button type="button" class="btn btn-secondary" :disabled="!form.address || locating" @click="geocodeAddress">
+          <button v-if="!showcase" type="button" class="btn btn-secondary" :disabled="!form.address || locating" @click="geocodeAddress">
             {{ $t('createAnnouncement.locate') }}
           </button>
           <div class="form-row">
@@ -90,7 +95,7 @@
             </div>
           </div>
 
-          <div class="form-group">
+          <div v-if="!showcase" class="form-group">
             <label>{{ $t('createAnnouncement.imageLabel') }}</label>
             <div class="image-upload">
               <input
@@ -124,6 +129,7 @@
 </template>
 
 <script setup>
+import { showcase } from '../demo'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -147,6 +153,7 @@ const form = ref({
   description: '',
   category: '',
   expiryDate: '',
+  weightKg: null,
   address: '',
   coordinates: {
     lat: null,
@@ -219,6 +226,7 @@ const loadAnnouncement = async () => {
           description: announcement.description,
           category: announcement.category,
           expiryDate: announcement.expiryDate,
+          weightKg: announcement.weightKg,
           address: announcement.address,
           coordinates: announcement.coordinates || { lat: null, lng: null },
           image: null

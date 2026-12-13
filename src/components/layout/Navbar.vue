@@ -36,6 +36,7 @@
               🔧 {{ $t('nav.admin') || 'Admin' }}
             </router-link>
             <router-link 
+              v-if="!showcase"
               to="/notifications"
               @click="closeMobileMenu"
               class="notification-link" :aria-label="$t('nav.notifications')"
@@ -46,12 +47,13 @@
               </span>
             </router-link>
             <router-link 
+              v-if="!showcase"
               :to="`/profile/${authStore.user?.id}`" 
               @click="closeMobileMenu"
             >
               {{ $t('nav.profile') }}
             </router-link>
-            <button @click="handleLogout" class="btn btn-outline">{{ $t('nav.logout') }}</button>
+            <button v-if="!showcase" @click="handleLogout" class="btn btn-outline">{{ $t('nav.logout') }}</button>
           </template>
           <template v-else>
             <button @click="openAuthModal('login')" class="btn btn-outline">{{ $t('nav.login') }}</button>
@@ -93,6 +95,7 @@
 </template>
 
 <script setup>
+import { showcase } from '../../demo'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -147,13 +150,13 @@ const handleLogout = () => {
 }
 
 onMounted(async () => {
-  if (authStore.isAuthenticated) {
+  if (!showcase && authStore.isAuthenticated) {
     await notificationsStore.loadNotifications({ limit: 5, unreadOnly: true })
   }
 })
 
 watch(() => authStore.isAuthenticated, async (isAuth) => {
-  if (isAuth) {
+  if (!showcase && isAuth) {
     await notificationsStore.loadNotifications({ limit: 5, unreadOnly: true })
   }
 })
